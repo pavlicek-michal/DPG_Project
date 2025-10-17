@@ -1,0 +1,5 @@
+[wrap-file]
+directory = assimp-5.2.5
+source_url = https://github.com/assimp/assimp/archive/refs/tags/v5.2.5.zip
+source_filename = assimp-5.2.5.zip
+source_hash = 5384877d53be7b5bbf50c26ab3f054bec91b3df8614372dcd7240f44f61c509b

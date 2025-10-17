@@ -1,0 +1,29 @@
+-------------------------------------------------------------------------------
+10th April 2016
+
+Copying and distribution of the nanoGOLEM Project
+===================================================
+
+The files of nanoGOLEM project can be used and modified only with
+written permission of Vlastimil Havran, Faculty of Electrical
+Engineering, Czech Technical University in Prague. The project is
+intended only for the use within the university subject "Data
+structures for computer graphics" lectured by Vlastimil Havran at the
+Department for computer graphics and interaction.
+
+Any commercial and non-commercial use of the source files, the files
+distribution and sharing, is not allowed. Any use for other purposes 
+than study of the subject "Data structures for computer graphics" 
+(such as Master Thesis at the department) requires a written signed 
+permission by Vlastimil Havran.
+
+For any questions, request, and details send an e-mail to:
+
+Vlastimil Havran
+e-mail: vlastimil.havran@fel.cvut.cz
+
+Vlastimil Havran
+http://www.google.com/?q=%22Vlastimil+Havran%22
+
+-----------------------------------------------------------------------------
+End of licence file.

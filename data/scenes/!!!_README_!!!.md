@@ -1,0 +1,1 @@
+Due to the large size of the scene objects, there's only one test scene bundled in this archive. You should download the remaining scene files from [https://cw.fel.cvut.cz/wiki/courses/b4m39dpg/parttime/start]() (section "Testing Scenes in Wavefront OBJ format").

@@ -1,0 +1,531 @@
+	Coding style in ANSI C/C++ for nanoGOLEM
+
+-------------------------------------------------------------------
+Sections marked by (R) are to be treated as requirements, sections marked
+by (D) are to be treated as recommendations. Some parts of this
+specifications (mainly comments) are affected by the Doxygen system
+recommendations. See http://www.stack.nl/~dimitri/doxygen/
+for further information. Affected parts are marked by (Doxygen).
+
+1) Upper and lower case letters:
+
+  a) (R) Symbolic names and macros:
+
+    all characters in upper case, words are connected by underscore
+    character ('_'). After #endif, #else and #elif should be re-specified
+    name of macro in condition. If several possible choices are needed,
+    prefer the enum construction rather than several #define statements.
+    It is preferable to use the #if with a macro variable over the #ifdef 
+    construct.
+    (see definition of bool type further in this text as an example).
+      ex.: #define BOUNDING     1
+           #if !BOUNDING
+           #else // BOUNDING
+           #endif // BOUNDING
+           #define EQN_EPS
+           #define NUM_NOISE_POINTS 4096
+           #if USE_X_WINDOWS
+           #else // USE_X_WINDOWS
+           #endif // USE_X_WINDOWS
+      ex. for preventing multiple header inclusion:
+           #ifdef SCENE_GRAPH_H
+           #define SCENE_GRAPH_H
+           ... 
+           #endif // SCENE_GRAPH_H
+
+  b) (R) Variables:
+
+    except the first word, which starts with lower case letter, all words
+    starts with upper case characters, all other letters are lower case.
+    If a variable is a member of some class, it is prefixed by m. 
+    Type of the variable and variable name are on the same line. Simultaneous 
+    declaration of multiple variables with the same type should be avoided 
+    (expl.: if the type has a constructor, the line must be traceable by 
+    debugger and commentable by Doxygen). There are exceptions to this rule 
+    for the publicly accessible members in common classes such as Vector or 
+    Matrix. 
+      ex.: int index;
+           unsigned long startOfIteration;
+           unsigned long endOfIteration;
+           class Settings
+           {
+             bool mFlag;
+           };
+           class Vector3
+           {
+             float x;
+             float y;
+           };
+
+  c) (R) Global variables:
+
+    Initial letters of all words capitalized and prefixed with g.
+		Use global only where its use is mandatory! Type and name appear on 
+		the same line.
+      ex.: char gProgramVersion[100];
+           unsigned long gDate;
+           Settings gSettings;
+
+  d) (R) Function/method names:
+
+    CamelCase with initial letter capitalized.
+      ex.: virtual int HitAtAll(const Ray &ray, float maxT);
+           void SetViewerParameters(const Vector3D &lookAt,
+                                    const Vector3D &viewerLoc,
+                                    const Vector3D &upVector);
+
+  e) (D) Order of parameters inside functions/methods:
+
+      The input parameter are at the end of the list, the output parameters
+      are at the beginning of the list. When implicit input parameter is
+      defined, it is at the end of the list.
+
+      ex.: ChangeFilenameExtension(string &outputFileName,
+                                   const string &inputFilename,
+                                   const string &ext);
+
+  f) (R) Type identifiers:
+
+    camelCase with first letter capitalized.
+    Avoid declaration of pointer type, use variable as
+    a pointer to a type instead. Keyword typedef should be used with care,
+    construction of the type:
+      typedef struct Name
+      {
+        ...
+      } name;
+    should be avoided. The right form is then:
+      struct Name
+      {
+        ...
+      } name;
+      ex.: class World;
+           class FileOutput;
+           struct BSPNode;
+           enum ErrorType;
+
+     The entries of enum should have the form eXxxx, ex:
+       enum Type {
+         eShortReport = 0,
+         eLongReport = 1,
+       };
+
+  g) (R) New basic types:
+
+    Identifiers of new basic types are written with all letters in lower case.
+    One of the basic types, byte, should be used where appropriate.
+      ex: typedef unsigned char byte;
+
+2) (R) Spaces:
+
+  a) indent should be 2 characters, tab size is 8 characters 
+	(it is important to set the IDE e.g. Visual Studio: 
+	TOOLS -> Options -> Text Editor -> C++ -> Tabs)
+  b) if possible, avoid using of tab character instead of block of
+     spaces (expl.: editors replace tab with unspecified number of
+     spaces, thus destroying logical structure of the code)
+  c) after if, for, while - one space before left bracket
+  d) binary operators with low priority - one space before and after
+  e) characters ',' and ';' - one space after (if not at the end of
+     the line)
+  f) brackets - no spaces
+  g) operators '->' and '.', unary operators - no spaces
+
+    ex.: for (i = 0; i < 6; i++, j += 5);
+
+  h) Reference and pointer (& and *)
+     Should be placed close to the variable, ex.:
+
+        virtual Object3D* FindNearest(const Ray &ray, float *t);
+
+     If it is return parameter, they are associated with the type (void*).
+
+3) (D) Blank lines and separators:
+
+  a) at least one blank line between variable definition block and code itself
+  b) at least one blank line to divide logical blocks
+  c) at least one blank line between end of one and begin of next function
+     definition
+  d) optionally a separator can be placed between function definitions 
+	   in particular for longer functions.
+   ex.:
+	   foo1() {...}
+	   //-----------------------------------------------------------------------------
+	   foo2() {...} 
+
+4) (R) Comments:
+
+  a) important variable declarations and definitions must have comment
+     explaining their purpose. If declared in header file, comments
+     should be placed on the same line as the variable declaration and
+     followed by ///< (Doxygen)
+     ex.: char fileName[100]; ///< The name of the output file
+
+  b) important function and method definitions must be preceded by comment with
+     description of their purpose, parameters, used global variables, return
+     value and side effects. If declared in header file, comments must be
+     preceded by string "/**" and finished by "*/". If the function
+     has parameters or return value, it must be described as in the
+     following example (Doxygen)
+     ex.: /** Read the input file.
+              This function reads input file in text format.
+              
+              @param[in] fileName The name of the input file
+              @return false if error, true otherwise
+          */
+          bool ReadFile(char *fileName);
+
+  c) in header files, all comments which should go into the documentation
+     must be placed above the commented line and preceded by three
+     slashes, if short. If the comment spawns across several lines, it should
+     be enclosed by '/** ... */'. In this case the first line should be short
+     and descriptive, ended by full stop. On next lines should be detailed
+     description of class, function etc. If the commented object is declared in
+     some header file, the comment should be placed in this header file too.
+     For more detailed info about writing self-documenting code please
+     consult DOX users manual.
+     In case of functions not declared in the header, short description should 
+     be also placed in the cpp module before the main function definition.
+     (Doxygen)
+     ex.: /**
+             Class for 3D Vector.
+             This class describes Vector structure in 3D space.
+          */
+          class ...
+
+
+5) Headers:
+
+  a) (R) each header file should contain header with description, copyrights
+     etc. Each file (not only headers) should have on its beginning
+     commented line with $ character followed by $Id:$ to enable RCS
+     revision identification in this file. The header file has to also
+     contain the valid list of classed declared in the header following
+     the keyword "Class:" - it can be grepped to obtain the list of classes:
+     > grep Class: *.h
+
+     Example:
+          /* $Id$ */
+          /** @file
+          Header file for Vector3D class.     			
+          @author XY
+          @author Z
+          @copyright
+          */
+
+  b) (R) each header must have unique macro definition to avoid
+     multiple insertion. This macro is prefixed and postfixed by
+     two underscores and is composed from header file name.
+
+     ex.: #ifndef __TEXTURE_H__
+          #define __TEXTURE_H__
+          ....
+          #endif // __TEXTURE_H__
+
+  c) (D) Avoid including header files from another header files.
+
+  d) (R) Header files should contain declarations that belong together.
+     Header file must not contain any definition
+     (i.e.. allocate any memory by defining a variable or non-in lined
+     code). Class declarations should be as clear as possible. Use
+     in line methods with care.
+
+6) (R) File names:
+
+  a) All filenames should correspond to the main class they declare (header) 
+	or define (.cpp), e.g. SceneGraph.h and SceneGraph.cpp
+	b) Files not declaring or defining a class should use camelCase with initial 
+	letter in lower case, e.g. main.cpp.
+  c) extension describes the type of file - cpp for modules, h for headers, 
+	fs for fragment shader, vs for vertex shader, etc. 
+
+7) (R) Line length:
+
+  Maximal length of single line is 80 characters. Every longer line must be
+  wrapped to this length.
+
+8) (D) Parameter passing:
+
+  All function parameters of non-basic types (structures, classes ...) should
+  be passed as a reference or as a pointer. Reference passing is preferred. If
+  the passed variable will not be modified by called function, then the
+  reference/pointer should be declared as const. Const keyword should be used
+  frequently, where appropriate.
+    ex: int GetNodeID(const BSPNode &node) const {
+          return node.ID;
+        }
+
+9) (R) Virtual methods
+
+  If any method is declared as virtual, all subsequent declarations and
+  over-loadings must preserve this statement and use keyword virtual
+  too, i.e.. use keyword virtual even if you just overload already
+  virtual function.
+
+10) (R) Floating point values
+
+  All floating point values must contain a period (e.g.. it's not
+  possible to use 2 as a floating point number, use 2.0 instead).
+	For the float type use the f sufix.
+
+11) (D) Memory allocation
+
+  Prefer memory allocation via the operator new over the malloc function.
+  (expl.: better type checking, consistency)
+
+12) (R) Block structures:
+
+  All constructions must comply to the following examples.
+
+  a) if:
+      Avoid using code on the same line as a conditional
+      statement. Always write code on separate line and indent it.
+      (expl.: To enable easy debugging)
+
+          if (...)
+            ...;
+          else
+            ...;
+
+      Where longer code sequence is required, opening brace ("{") is placed
+      on the same line as the condition is. The else statement is followed
+      by opening brace, but preceding closing brace is on separate line.
+
+          if (...) {
+            ...;
+            ...;
+          }
+          else {
+            if (...) {
+              ...;
+              ...;
+            }
+          }
+
+      In the case of very long condition, line should be divided after logical
+      operator. If the condition contains function calls or some
+      error-sensitive operations (i.e.. division), then write each condition on
+      separate line. (expl.: Easy debugging)
+
+          if (........... && ................. && ................... ||
+              .................. || ...............) {
+            ...;
+          }
+
+  b) for:
+      Command should be indented on separate line. (expl.: Easy debugging)
+
+          for (...; ...; ...)
+            ........;
+
+      If the any of the control part of the for statement contains
+      function call or error-sensitive operation, it should be positioned
+      on separate line. (expl.: Easy debugging)
+
+          for (...;
+               ...;
+               ...)
+            ........;
+
+      Where compound statement is required, the opening brace must be on the
+      same line as the for statement.
+
+          for (...; ...; ...) {
+            ...;
+            ...;
+          }
+
+      Long statements in the for statement should be divided on the part
+      boundary, long conditions should be divided after logical
+      operator. Conditions with function calls or sensitive operations
+      divided on separate line each.
+
+          for (............................................................;
+               ........................ && ........................... &&
+               .............; .......) {
+            ....;
+          }
+
+  c) while:
+      Similar requirements as for the previous statements apply here.
+
+          while (...)
+            ...;
+
+          while (...) {
+            ...;
+            ...;
+          }
+
+  d) do, while:
+      Similar requirements as for the previous statements apply here.
+
+          do {
+            ...;
+            ...;
+          }
+          while (...);
+
+  e) switch:
+      Similar requirements as for the previous statements apply here.
+
+          switch (...) {
+            case ...:
+              ...;
+            case ...:
+              ...;
+              return;
+            case ...: {
+              ...;
+              ...;
+            }
+            case ...: {
+              ...;
+              ...;
+              break;
+            }
+            case ...: {
+              ...;
+              ...;
+              return;
+            }
+          }
+
+  f) goto:
+      Use the goto statement only if necessary. It breaks the rules of
+      structured programming ! Label for goto statement should not be indented.
+
+          ...;
+       LABEL:
+          ...;
+          goto LABEL;
+
+  g) class:
+      Classes should be declared in header files, and detailed description
+      should precede them. The comments and structure should be according
+      to the following example. All class variables should be defined before
+      any class method. Constructor and destructor should be declared first,
+      Second should be defined class methods, and at the very end all friend
+      classes, functions and methods. Key words private, protected and
+      public shouldn't be indented. (Doxygen)
+          /**
+             Short comment followed by full stop.
+             Detailed description of class.
+          */
+          class ...: public ...
+          {
+          public:
+            int mVar; ///< description of a variable
+          protected:
+          private:
+            int mVar; ///< description of a parameter
+
+          public:
+            /** short comment.
+                complete description.
+            */
+            ... Method(...);
+          protected:
+          private:
+            /// comment
+            ... Method(...);
+
+            /// comment
+            /** Long description with description of arguments
+                @param a description of the first parameter
+                @param b description of the second one
+            */
+            ...(...) {....; .....; ..............;}
+
+            /// comment
+            ...(............................................................
+                .......................) {
+              ...;
+              ...;
+            }
+
+            /// comment
+            ~...();
+
+            /// comment
+            ~...() {}
+
+            /// comment
+            ~...() {
+              ...;
+              ...;
+            }
+
+            /// comment
+            ... int ...(...);
+
+            /** Short comment.
+                Long comment 
+            */  
+            ... int ...(...) {}
+
+            /// comment
+            ... int ...(..............,
+                        ..............,
+                        ..............,
+                        ..............)
+            {
+            }
+
+            /// comment
+            ... int ...(..............., ................., ..............,
+                        ...................)
+            {
+              ...;
+              ...;
+            }
+
+            /// comment
+            int &operator = (...);
+
+            friend ...;
+          };
+
+  h) struct:
+      All valid remarks for class apply here too. (Doxygen)
+
+          struct ...
+          {
+            int ...; ///< comment
+
+            void *...; ///< comment
+          };
+
+  i) methods:
+       Method definition must be in the following format. 
+       First, method (function) must be preceded by short comment,
+       explaining it's purpose. If this method has not been declared in class
+       declaration in header file, comment must be complete (see 4-Comments).
+       Return type of the method (function) is on the separate line followed 
+       by the rest the prototype on the next line. Method name in the format 
+       class::method follows. 
+         ex: // Short description of this method
+            int
+            class::method(.........., ..........., ........., .............,
+                              ............., .................) {
+            }
+
+13) (R) Forbidden constructs:
+
+  For the sake of portability, consider following:
+
+  a) C++ exceptions are not recommended for high performance code.
+  b) system and compiler dependent headers and libraries (MS-MFC, i386.h ...)
+  should be avoided.
+
+14) (R) Compatibility:
+
+  Resulting code should be as portable as possible. Required supported
+  OS-es and compilers are:
+
+  a) Linux + GNU g++
+  b) MS-Win + Visual C/C++
+  c) Android + GNU g++
+
+----------------------------------------------------------------------------
+//END OF DOCUMENT

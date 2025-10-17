@@ -1,0 +1,18 @@
+Date: 11/April/2016
+
+Vlastimil Havran
+
+There is some unfinished work, upon creating this initial version
+of nanoGOLEM rendering package:
+
+1) Preparing cmake files (http://www.cmake.org)
+1) Testing files under MSVC
+2) Making the rendering by parallel in threads
+3) Completing ASSIMP parser by definition of materials
+4) Cleaning more the source codes
+5) Optimization by recent profiler like Vtune
+
+However, the goal is to keep the rendering core relatively 
+simple and easy to comprehend, to allow for fast prototyping 
+of ray tracing and rendering algorithms.
+
