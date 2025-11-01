@@ -1,0 +1,14 @@
+{
+    "files.associations": {
+        "*.astro": "astro",
+        "*.tsx": "typescriptreact",
+        "*.scss": "scss",
+        "*.vert": "glsl",
+        "*.frag": "glsl",
+        "*.geom": "glsl",
+        "*.comp": "glsl",
+        "*.glsl": "glsl",
+        "string": "cpp",
+        "__config": "cpp"
+    }
+}

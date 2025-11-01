@@ -19,6 +19,7 @@
 #include "asds.h"
 #include "hminfo.h"
 #include "tdbvh.h"
+#include "insertionbvh.h"
 #include "world.h"
 #include "timer.h"
 
@@ -115,6 +116,7 @@ CASDS::Allocate(const CASDS_Base::EASDS_ID &dstruct)
   switch (dstruct) {
     case CASDS_Base::ID_NaiveRSA:      asds = new CNaiveRSA; break;
     case CASDS_Base::ID_BVHTopDown:    asds = new CTDBVH; break;
+    case CASDS_Base::ID_BVHInsertionOpt: asds = new CInsertionBVH; break;
     default: {
       FATAL << " No ASDS was defined !!\n" ;
       return NULL;
