@@ -135,7 +135,7 @@ void CTDBVH::BuildUp(const CObjectList& objlist) {
 
 	// Build recursively
 	// Longest axis selection algorithm + round robin next
-	root = BuildRecursively(bbox, 0, countObjects, axis);
+	root = BuildRecursively(bbox, 0, countObjects, axis, nullptr);
 
 #ifdef ARRAY_BOXES
 	delete[] boxes;
@@ -264,13 +264,14 @@ unsigned int Qsplit(unsigned int firstIndex, unsigned int lastIndex, SBBox boxes
 
 // The function for building recursively
 CTDBVH::SBVHnode* CTDBVH::BuildRecursively(const SBBox& box, unsigned int firstIndex,
-										   unsigned int lastIndex, unsigned int axis) {
+										   unsigned int lastIndex, unsigned int axis,
+										   SBVHinterior* parent) {
 	unsigned int size = lastIndex - firstIndex;
 
 	if (size <= 1) {  // create a single leaf
 		// create the leaf and finish
 		SBVHnode* leaf = new SBVHnode;
-		leaf->type = 0;
+		leaf->type = LEAF;
 		assert(leaf);
 		leaf->obj = array[firstIndex];
 		// leaf->type = 0;
@@ -304,18 +305,18 @@ CTDBVH::SBVHnode* CTDBVH::BuildRecursively(const SBBox& box, unsigned int firstI
 		// Create the BVH with exactly two primitives in both leaves
 		SBVHnode* prim1 = new SBVHnode;
 		assert(prim1);	// leaf
-		prim1->type = 0;
+		prim1->type = LEAF;
 		prim1->obj = array[firstIndex];
 		SBVHnode* prim2 = new SBVHnode;
 		assert(prim2);
-		prim1->type = 0;  // leaf
+		prim1->type = LEAF;	 // leaf
 		prim2->obj = array[firstIndex + 1];
 		SBVHinterior* node = new SBVHinterior;
 		assert(node);
 		node->left = prim1;
 		node->bbox = box;
 		node->right = prim2;
-		node->type = 1 + axis;	// interior node + axis information
+		node->type = (ETDBVHNodeType)(X_AXIS + axis);  // interior node + axis information
 		return node;
 	}
 
@@ -340,7 +341,8 @@ CTDBVH::SBVHnode* CTDBVH::BuildRecursively(const SBBox& box, unsigned int firstI
 	node->bbox = box;
 	// This is here changed for interior node
 	// X=1, Y=2, Z=3. We try to optimize traversal order
-	node->type = axis + 1;
+	node->type = (ETDBVHNodeType)(X_AXIS + axis);
+	node->parent = parent;
 
 	//---------------------------------------------------------
 	// Create left subtree
@@ -349,7 +351,7 @@ CTDBVH::SBVHnode* CTDBVH::BuildRecursively(const SBBox& box, unsigned int firstI
 	SBVHnode* leftSubtree = 0;
 	if (midpoint - firstIndex >= 1) {
 		currentDepth++;
-		leftSubtree = BuildRecursively(bboxLeft, firstIndex, midpoint, axisLeft);
+		leftSubtree = BuildRecursively(bboxLeft, firstIndex, midpoint, axisLeft, node);
 		currentDepth--;
 	}
 
@@ -360,7 +362,7 @@ CTDBVH::SBVHnode* CTDBVH::BuildRecursively(const SBBox& box, unsigned int firstI
 	SBVHnode* rightSubtree = 0;
 	if (lastIndex - midpoint >= 1) {
 		currentDepth++;
-		rightSubtree = BuildRecursively(bboxRight, midpoint, lastIndex, axisRight);
+		rightSubtree = BuildRecursively(bboxRight, midpoint, lastIndex, axisRight, node);
 		currentDepth--;
 	}
 

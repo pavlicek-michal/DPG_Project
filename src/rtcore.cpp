@@ -22,6 +22,7 @@
 #include "scene.h"
 #include "triangle.h"
 #include "tdbvh.h"
+#include "insertionbvh.h"
 #include "world.h"
 
 __BEGIN_GOLEM_SOURCE
@@ -135,6 +136,9 @@ CRT_Core_App::BuildUpASDS()
   }
   // For students - here it is the way to add you data structure such as your BVH or kd-tree
   // Do not forget to add header file above as well
+  else if (asdsType.compare("InsertionBVH") == 0) {
+    _asds = new CInsertionBVH();
+  }
 
   if (_asds)
     _asds->BuildUp(*_objects);  // builds up auxiliary data structures

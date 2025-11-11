@@ -1,1 +1,1 @@
-./build-release/nanogolem -Edata/global.env data/scenes/A10.obj
+./build-release/nanogolem -Edata/global.env data/scenes/A10.obj -tInsertionBVH
