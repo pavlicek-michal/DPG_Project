@@ -51,6 +51,7 @@ class CTDBVH : public CASDS_BB {
 			SBVHnode* left;
 			CObject3D* obj;
 		};
+		SBVHnode* parent = nullptr;
 		// constructor
 		SBVHnode() {
 			type = LEAF;
@@ -72,10 +73,12 @@ class CTDBVH : public CASDS_BB {
 		SBBox bbox;
 		// the pointer to the right child
 		SBVHnode* right;
-		SBVHnode* parent;
 		void Delete();
 
-		float mcomb;
+		union {
+			float mcomb;
+			float cost;
+		};
 	};
 
 	// The root node of the hierarchy

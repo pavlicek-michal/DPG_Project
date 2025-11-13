@@ -19,6 +19,14 @@ using namespace std;
 __BEGIN_GOLEM_HEADER
 
 class CInsertionBVH : public CTDBVH {
+	// --- PRIVATE STRUCTS ---
+	struct ToBeReinserted {
+		SBVHinterior* parent;
+		SBVHinterior* node;
+		SBVHnode* left;
+		SBVHnode* right;
+	};
+
 	// --- PRIVATE FUNCTIONS ---
 	// will probably be used at some point
 	void OptimizeBVH(SBVHnode* root);
@@ -26,14 +34,30 @@ class CInsertionBVH : public CTDBVH {
 	float CalculateSAHCost(SBVHnode* node);
 
 	float GetNodeSA(SBVHnode* node);
+	SBBox GetNodeAABB(SBVHnode* node);
 
 	void calculateMComb(SBVHnode* node);
 
-	void RemoveNodes(SBVHinterior* node);
+	CInsertionBVH::ToBeReinserted RemoveNodes(SBVHinterior* node);
 
-	void FindMaxCombRecursive(SBVHnode* node, SBVHinterior*& max_node_yet, float& max_score_yet);
+	void FindMaxCombRecursive(SBVHnode* node, SBVHinterior*& max_node_yet, float& max_score_yet,
+							  unsigned int depth);
 
 	CTDBVH::SBVHinterior* SelectNodeToOptimize(SBVHinterior* root);
+
+	int CountNodes(SBVHinterior* root);
+
+	// -------- INSERTION LOGIC --------
+	// main function to find best spot for reinsertion
+	CInsertionBVH::SBVHnode* FindBestSpot(SBVHnode* orphan_node);
+	// recursive for finding the best spot
+	void _FindBestSpot(SBVHnode* current_node, SBBox& orphan_box, float induced_cost,
+					   SBVHnode*& best_spot, float& best_cost);
+
+	// Reinsertion
+	void InsertNode(SBVHnode* node, SBVHinterior* parent, SBVHnode* spot);
+
+	void RefitAABBs(SBVHinterior* node);
 
    public:
 	// --- OVERRIDDEN PUBLIC FUNCTIONS ---

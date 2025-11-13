@@ -9,6 +9,8 @@
         "*.comp": "glsl",
         "*.glsl": "glsl",
         "string": "cpp",
-        "__config": "cpp"
+        "__config": "cpp",
+        "limits": "cpp",
+        "__node_handle": "cpp"
     }
 }

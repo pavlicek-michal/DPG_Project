@@ -1,1 +1,2 @@
 ./build-release/nanogolem -Edata/global.env data/scenes/A10.obj -tInsertionBVH
+make && ./build-release/nanogolem -Edata/global.env data2025/sibenik.obj -tInsertionBVH
