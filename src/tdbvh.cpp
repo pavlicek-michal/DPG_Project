@@ -271,6 +271,7 @@ CTDBVH::SBVHnode* CTDBVH::BuildRecursively(const SBBox& box, unsigned int firstI
 	if (size <= 1) {  // create a single leaf
 		// create the leaf and finish
 		SBVHnode* leaf = new SBVHnode;
+		leaf->parent = parent;
 		leaf->type = LEAF;
 		assert(leaf);
 		leaf->obj = array[firstIndex];
@@ -312,6 +313,9 @@ CTDBVH::SBVHnode* CTDBVH::BuildRecursively(const SBBox& box, unsigned int firstI
 		prim1->type = LEAF;	 // leaf
 		prim2->obj = array[firstIndex + 1];
 		SBVHinterior* node = new SBVHinterior;
+		node->parent = parent;
+		prim1->parent = node;
+		prim2->parent = node;
 		assert(node);
 		node->left = prim1;
 		node->bbox = box;

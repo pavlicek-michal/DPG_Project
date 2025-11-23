@@ -7,6 +7,8 @@
 #include "insertionbvh.h"
 
 #include <limits>
+#include <queue>
+#include <vector>
 
 #include "configg.h"
 #include "tdbvh.h"
@@ -25,69 +27,125 @@ void CInsertionBVH::BuildUp(const CObjectList& objlist) {
 	float initialCost = CalculateSAHCost(this->root);
 	STATUS << "Initial SAH cost: " << initialCost << endl;
 
-	// print nodes before
-	int nodeCount = CountNodes((SBVHinterior*)this->root);
-	STATUS << "Node count before optimization: " << nodeCount << endl;
-
 	OptimizeBVH(this->root);
-
-	// print nodes after
-	nodeCount = CountNodes((SBVHinterior*)this->root);
-	STATUS << "Node count after optimization: " << nodeCount << endl;
 
 	// cost after
 	float finalCost = CalculateSAHCost(this->root);
 	STATUS << "Final SAH cost: " << finalCost << endl;
-
-	exit(0);
-}
-
-int CInsertionBVH::CountNodes(SBVHinterior* root) {
-	if (!root) {
-		return 0;
-	}
-
-	int count = 1;	// count this node
-
-	// count left child
-	if (root->left && root->left->GetType() != LEAF) {
-		count += CountNodes((SBVHinterior*)root->left);
-	}
-
-	// count right child
-	if (root->right && root->right->GetType() != LEAF) {
-		count += CountNodes((SBVHinterior*)root->right);
-	}
-
-	return count;
 }
 
 void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
-	int max_passes = 100;
+	int max_passes = 10;
 	for (int i = 0; i < max_passes; ++i) {
-		SBVHinterior* to_optimize = SelectNodeToOptimize((SBVHinterior*)root);
+		std::vector<CTDBVH::SBVHinterior*> to_optimize = SelectNodesToOptimize((SBVHinterior*)root);
 
-		// to_optimize cant be root or root's child
-		if (to_optimize == nullptr || to_optimize->parent == nullptr ||
-			to_optimize->parent->parent == nullptr) {
-			STATUS << "No valid node to optimize." << endl;
-			// TODO: do something
-			return;
+		if (to_optimize.empty()) {
+			STATUS << "No more nodes to optimize. Stopping." << endl;
+			break;
+		}
+		for (SBVHinterior* node : to_optimize) {
+			// node might have been removed already
+			if (!node) {
+				continue;
+			}
+			// to_optimize cant be root or root's child
+			if (node->parent == nullptr) {
+				continue;
+			}
+			if (node->parent->parent == nullptr) {
+				continue;
+			}
+
+			ToBeReinserted tbr = RemoveNodes(node);
+
+			// first insert the bigger SA node
+			if (GetNodeSA(tbr.right) > GetNodeSA(tbr.left)) {
+				std::swap(tbr.left, tbr.right);
+			}
+
+			// Find where to reinsert
+			// TODO: Maybe the order can be the other way
+			SBVHnode* best_spot = FindBestSpot(tbr.left);
+			InsertNode(tbr.left, tbr.node, best_spot);
+
+			best_spot = FindBestSpot(tbr.right);
+			InsertNode(tbr.right, tbr.parent, best_spot);
+		}
+	}
+
+	TreeCompaction(this->root);
+}
+
+void CInsertionBVH::CollectTriangles(SBVHnode* node, std::vector<CObject3D*>& list) {
+	if (!node) return;
+
+	if (node->GetType() == LEAF) {
+		list.push_back(node->obj);
+		return;
+	}
+
+	SBVHinterior* inner_node = (SBVHinterior*)node;
+	CollectTriangles(inner_node->left, list);
+	CollectTriangles(inner_node->right, list);
+}
+
+void CInsertionBVH::DeleteSubtree(SBVHnode* node) {
+	if (!node) return;
+
+	if (node->type != 0) {
+		SBVHinterior* inner = (SBVHinterior*)node;
+		DeleteSubtree(inner->left);
+		DeleteSubtree(inner->right);
+	}
+
+	delete node;
+}
+
+CInsertionBVH::CompactionCost CInsertionBVH::TreeCompaction(SBVHnode* node) {
+	if (!node) return {0, 0.0f};
+
+	// if leaf, we just return
+	if (node->GetType() == LEAF) {
+		float sa = node->obj->GetBox().SA2();
+
+		return {1, sa * this->c_I * 1.0f};
+	}
+
+	SBVHinterior* inner_node = (SBVHinterior*)node;
+
+	// post-order first check children
+	CompactionCost leftStats = TreeCompaction(inner_node->left);
+	CompactionCost rightStats = TreeCompaction(inner_node->right);
+
+	// calculate costs
+	float costKeep, costCollapse;
+	unsigned int numTriangles = leftStats.num_triangles + rightStats.num_triangles;
+	float sa = inner_node->bbox.SA2();
+
+	costKeep = (this->c_T * sa) + leftStats.cost + rightStats.cost;
+	costCollapse = this->c_I * sa * numTriangles;
+
+	if (costCollapse < costKeep) {
+		std::vector<CObject3D*> triangles;
+
+		CollectTriangles(inner_node, triangles);
+
+		CObjectList* objects = new CObjectList();
+		for (auto triangle : triangles) {
+			objects->push_back(triangle);
 		}
 
-		ToBeReinserted tbr = RemoveNodes(to_optimize);
+		node->type = LEAF;	// inner_node is invalid now
+		DeleteSubtree(inner_node->left);
+		DeleteSubtree(inner_node->right);
+		inner_node->left = nullptr;
+		inner_node->right = nullptr;
+		node->obj = (CObject3D*)objects;
 
-		// Find where to reinsert
-		// TODO: Maybe the order can be the other way
-		SBVHnode* best_spot = FindBestSpot(tbr.left);
-		InsertNode(tbr.left, tbr.node, best_spot);
-
-		best_spot = FindBestSpot(tbr.right);
-		InsertNode(tbr.right, tbr.parent, best_spot);
-
-		// print running pass x
-		STATUS << "Completed optimization pass " << (i + 1) << "." << endl;
+		return {numTriangles, costCollapse};
 	}
+
+	return {numTriangles, costKeep};
 }
 
 void CInsertionBVH::InsertNode(SBVHnode* node, SBVHinterior* parent, SBVHnode* spot) {
@@ -281,39 +339,47 @@ void CInsertionBVH::calculateMComb(SBVHnode* node) {
 	inner_node->mcomb = mcomb;
 }
 
-void CInsertionBVH::FindMaxCombRecursive(SBVHnode* node, SBVHinterior*& max_node_yet,
-										 float& max_score_yet, unsigned int depth) {
-	if (!node || node->type == 0) {
-		return;
+void CInsertionBVH::FindTopOnePercent(
+	SBVHnode* node,
+	std::priority_queue<SBVHinterior*, std::vector<SBVHinterior*>, ScoreCompare>& min_heap,
+	size_t numUpdatedObjects) {
+	if (!node || node->type == 0) return;
+
+	SBVHinterior* inner = (SBVHinterior*)node;
+
+	FindTopOnePercent(inner->left, min_heap, numUpdatedObjects);
+	FindTopOnePercent(inner->right, min_heap, numUpdatedObjects);
+
+	calculateMComb(node);
+
+	if (min_heap.size() < numUpdatedObjects) {
+		min_heap.push(inner);
+	} else if (inner->mcomb > min_heap.top()->mcomb) {
+		min_heap.pop();
+		min_heap.push(inner);
 	}
-
-	SBVHinterior* inner_node = (SBVHinterior*)node;
-
-	if (depth >= 2 && inner_node->mcomb > max_score_yet) {
-		max_score_yet = inner_node->mcomb;
-		max_node_yet = inner_node;
-	}
-
-	FindMaxCombRecursive(inner_node->left, max_node_yet, max_score_yet, depth + 1);
-	FindMaxCombRecursive(inner_node->right, max_node_yet, max_score_yet, depth + 1);
 }
 
-CTDBVH::SBVHinterior* CInsertionBVH::SelectNodeToOptimize(SBVHinterior* root) {
-	STATUS << "Selecting nodes to optimize..." << endl;
+std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(SBVHinterior* root) {
+	size_t numUpdatedObjects = this->countObjects * this->k;
+	if (numUpdatedObjects < 10) numUpdatedObjects = 10;
 
-	calculateMComb(root);
+	std::priority_queue<SBVHinterior*, std::vector<SBVHinterior*>, ScoreCompare> min_heap;
 
-	float max_mcomb = -1.0f;
-	SBVHinterior* max_node = nullptr;
-	FindMaxCombRecursive(this->root, max_node, max_mcomb, 0);
+	FindTopOnePercent(root, min_heap, numUpdatedObjects);
 
-	if (max_node) {
-		STATUS << "  -> Found node with max Mcomb: " << max_mcomb << endl;
-	} else {
-		STATUS << "  -> WARNING: No node was selected." << endl;
+	std::vector<SBVHinterior*> result;
+	result.reserve(numUpdatedObjects);
+
+	while (!min_heap.empty()) {
+		result.push_back(min_heap.top());
+		min_heap.pop();
 	}
 
-	return max_node;
+	// The heap pops smallest first, so we reverse to get Descending Order (Best First)
+	std::reverse(result.begin(), result.end());
+
+	return result;
 }
 
 __END_GOLEM_SOURCE
