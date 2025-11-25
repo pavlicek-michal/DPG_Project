@@ -52,6 +52,7 @@
         "deque": "cpp",
         "execution": "cpp",
         "ratio": "cpp",
-        "unordered_map": "cpp"
+        "unordered_map": "cpp",
+        "set": "cpp"
     }
 }

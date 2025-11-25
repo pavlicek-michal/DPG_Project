@@ -24,9 +24,6 @@ void CInsertionBVH::BuildUp(const CObjectList& objlist) {
 
 	STATUS << "Starting SAH cost calculation." << endl;
 
-	float initialCost = CalculateSAHCost(this->root);
-	STATUS << "Initial SAH cost: " << initialCost << endl;
-
 	OptimizeBVH(this->root);
 
 	// cost after
@@ -35,9 +32,15 @@ void CInsertionBVH::BuildUp(const CObjectList& objlist) {
 }
 
 void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
-	int max_passes = 10;
-	for (int i = 0; i < max_passes; ++i) {
-		std::vector<CTDBVH::SBVHinterior*> to_optimize = SelectNodesToOptimize((SBVHinterior*)root);
+	float best_cost = CalculateSAHCost(root), curr_cost;
+	unsigned int unimproved_count = 0;
+	STATUS << "Initial SAH cost: " << best_cost << endl;
+
+	SelectionType selection_type = COST;
+	while (unimproved_count < this->patience_total) {
+		std::vector<CTDBVH::SBVHinterior*> to_optimize =
+			selection_type == COST ? SelectNodesToOptimize((SBVHinterior*)root)
+								   : SelectRandomNodesToOptimize((SBVHinterior*)root);
 
 		if (to_optimize.empty()) {
 			STATUS << "No more nodes to optimize. Stopping." << endl;
@@ -64,16 +67,29 @@ void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
 			}
 
 			// Find where to reinsert
-			// TODO: Maybe the order can be the other way
 			SBVHnode* best_spot = FindBestSpot(tbr.left);
 			InsertNode(tbr.left, tbr.node, best_spot);
 
 			best_spot = FindBestSpot(tbr.right);
 			InsertNode(tbr.right, tbr.parent, best_spot);
 		}
+
+		curr_cost = CalculateSAHCost(root);
+		if (curr_cost < best_cost) {
+			best_cost = curr_cost;
+			unimproved_count = 0;
+			selection_type = COST;
+		} else {
+			unimproved_count++;
+			if (unimproved_count >= this->patience_random) {
+				selection_type = RANDOM;
+				STATUS << "Switching to RANDOM selection after " << unimproved_count
+					   << " unimproved iterations and the current cost is " << curr_cost << endl;
+			}
+		}
 	}
 
-	TreeCompaction(this->root);
+	// TreeCompaction(this->root);
 }
 
 void CInsertionBVH::CollectTriangles(SBVHnode* node, std::vector<CObject3D*>& list) {
@@ -197,14 +213,18 @@ CInsertionBVH::SBVHnode* CInsertionBVH::FindBestSpot(SBVHnode* orphan_node) {
 	SBVHnode* best_spot = nullptr;
 	float best_cost = std::numeric_limits<float>::infinity();
 
-	_FindBestSpot(this->root, orphan_aabb, 0.0f, best_spot, best_cost);
+	_FindBestSpot(this->root, orphan_aabb, 0.0f, best_spot, best_cost, 1);
 
 	return best_spot;
 }
 
 void CInsertionBVH::_FindBestSpot(SBVHnode* current_node, SBBox& orphan_box, float induced_cost,
-								  SBVHnode*& best_spot, float& best_cost) {
+								  SBVHnode*& best_spot, float& best_cost, int current_depth) {
 	if (!current_node) return;
+	if (current_depth > 90) {
+		return;
+	}
+
 	SBBox curr_box = GetNodeAABB(current_node);
 
 	// --- CALCULATE DIRECT COST C_D ---
@@ -230,8 +250,10 @@ void CInsertionBVH::_FindBestSpot(SBVHnode* current_node, SBBox& orphan_box, flo
 
 		// --- BRANCH AND BOUND CHECK ---
 		if (next_induced_cost + orphan_box.SA2() < best_cost) {
-			_FindBestSpot(inner_node->left, orphan_box, next_induced_cost, best_spot, best_cost);
-			_FindBestSpot(inner_node->right, orphan_box, next_induced_cost, best_spot, best_cost);
+			_FindBestSpot(inner_node->left, orphan_box, next_induced_cost, best_spot, best_cost,
+						  current_depth + 1);
+			_FindBestSpot(inner_node->right, orphan_box, next_induced_cost, best_spot, best_cost,
+						  current_depth + 1);
 		}
 	}
 }
@@ -380,6 +402,44 @@ std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(SBVHinte
 	std::reverse(result.begin(), result.end());
 
 	return result;
+}
+
+std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectRandomNodesToOptimize(SBVHinterior* root) {
+	// k% of randomly selected nodes
+	int num_internal = countInternalNodes(root);
+	size_t num_randomly_selected = num_internal * this->k;
+
+	// generate num_randomly_selected numbers
+	std::set<size_t> random_indices;
+
+	while (random_indices.size() < num_randomly_selected) {
+		size_t rand_index = rand() % num_internal;
+		random_indices.insert(rand_index);
+	}
+
+	std::vector<CTDBVH::SBVHinterior*> result;
+	result.reserve(num_randomly_selected);
+	size_t curr_index = 0;
+	_SelectRandomNodesToOptimize(root, curr_index, random_indices, result);
+	return result;
+}
+
+void CInsertionBVH::_SelectRandomNodesToOptimize(SBVHinterior* curr_node, size_t& curr_index,
+												 std::set<size_t>& random_indices,
+												 std::vector<CTDBVH::SBVHinterior*>& result) {
+	// check if this node was randomly selected
+	if (random_indices.find(curr_index) != random_indices.end()) {
+		result.push_back(curr_node);
+	}
+
+	if (curr_node->left->GetType() != LEAF) {
+		_SelectRandomNodesToOptimize((SBVHinterior*)curr_node->left, ++curr_index, random_indices,
+									 result);
+	}
+	if (curr_node->right->GetType() != LEAF) {
+		_SelectRandomNodesToOptimize((SBVHinterior*)curr_node->right, ++curr_index, random_indices,
+									 result);
+	}
 }
 
 __END_GOLEM_SOURCE

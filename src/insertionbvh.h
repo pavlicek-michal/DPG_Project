@@ -14,6 +14,8 @@
 
 using namespace std;
 
+#include <set>
+
 #include "tdbvh.h"
 
 __BEGIN_GOLEM_HEADER
@@ -22,8 +24,9 @@ class CInsertionBVH : public CTDBVH {
 	const int c_T = 3;		// cost of traversal, same as in paper
 	const int c_I = 2;		// cost of intersection, same as in paper
 	const float k = 0.01f;	// factor for selecting top k percent nodes to optimize
-	const int p_T = 10;		// how many times does the tree have to be constant before stopping
-	const int p_R = 5;		// how many times constant before randomly choosing nodes
+	// how many times does the tree have to be constant before stopping
+	const int patience_total = 10;
+	const int patience_random = 5;	// how many times constant before randomly choosing nodes
 
 	// --- PRIVATE STRUCTS ---
 
@@ -65,8 +68,18 @@ class CInsertionBVH : public CTDBVH {
 	// Calculates the M_COMB metric for a specific node
 	void calculateMComb(SBVHnode* node);
 
+	enum SelectionType { COST, RANDOM };
 	// Main selector function that returns a batch of nodes to optimize
 	std::vector<CTDBVH::SBVHinterior*> SelectNodesToOptimize(SBVHinterior* root);
+	std::vector<CTDBVH::SBVHinterior*> SelectRandomNodesToOptimize(SBVHinterior* root);
+	void _SelectRandomNodesToOptimize(SBVHinterior* curr_node, size_t& curr_index,
+									  std::set<size_t>& random_indices,
+									  std::vector<CTDBVH::SBVHinterior*>& result);
+	int countInternalNodes(SBVHnode* node) {
+		if (!node || node->GetType() == LEAF) return 0;
+		SBVHinterior* inner = (SBVHinterior*)node;
+		return 1 + countInternalNodes(inner->left) + countInternalNodes(inner->right);
+	}
 
 	// Recursive helper to populate the Min-Heap with the worst nodes
 	void FindTopOnePercent(
@@ -90,7 +103,7 @@ class CInsertionBVH : public CTDBVH {
 
 	// Recursive Branch-and-Bound search to find the optimal insertion location
 	void _FindBestSpot(SBVHnode* current_node, SBBox& orphan_box, float induced_cost,
-					   SBVHnode*& best_spot, float& best_cost);
+					   SBVHnode*& best_spot, float& best_cost, int current_depth);
 
 	// Physically inserts the node at the chosen spot and updates pointers
 	void InsertNode(SBVHnode* node, SBVHinterior* parent, SBVHnode* spot);
