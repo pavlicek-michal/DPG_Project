@@ -14,6 +14,8 @@
 #include "tdbvh.h"
 #include "world.h"
 
+#define DEBUG_OUTPUT
+
 __BEGIN_GOLEM_SOURCE
 
 void CInsertionBVH::BuildUp(const CObjectList& objlist) {
@@ -38,14 +40,27 @@ void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
 
 	SelectionType selection_type = COST;
 	while (unimproved_count < this->patience_total) {
+		// --- PROFILING START: SELECTION ---
+		auto t_select_start = std::chrono::high_resolution_clock::now();
+
 		std::vector<CTDBVH::SBVHinterior*> to_optimize =
 			selection_type == COST ? SelectNodesToOptimize((SBVHinterior*)root)
 								   : SelectRandomNodesToOptimize((SBVHinterior*)root);
+
+		auto t_select_end = std::chrono::high_resolution_clock::now();
+		// ----------------------------------
 
 		if (to_optimize.empty()) {
 			STATUS << "No more nodes to optimize. Stopping." << endl;
 			break;
 		}
+
+		// --- PROFILING ACCUMULATORS ---
+		double total_remove_ms = 0.0;
+		double total_find_ms = 0.0;
+		double total_insert_ms = 0.0;
+		// ------------------------------
+
 		for (SBVHinterior* node : to_optimize) {
 			// node might have been removed already
 			if (!node) {
@@ -59,22 +74,78 @@ void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
 				continue;
 			}
 
+			// --- PROFILING: REMOVE ---
+			auto t_rem_start = std::chrono::high_resolution_clock::now();
 			ToBeReinserted tbr = RemoveNodes(node);
+			total_remove_ms += std::chrono::duration<double, std::milli>(
+								   std::chrono::high_resolution_clock::now() - t_rem_start)
+								   .count();
+			// -------------------------
 
 			// first insert the bigger SA node
 			if (GetNodeSA(tbr.right) > GetNodeSA(tbr.left)) {
 				std::swap(tbr.left, tbr.right);
 			}
 
-			// Find where to reinsert
-			SBVHnode* best_spot = FindBestSpot(tbr.left);
-			InsertNode(tbr.left, tbr.node, best_spot);
+			// --- CHILD 1 ---
 
+			// Profiling: Find Spot
+			auto t_find1_start = std::chrono::high_resolution_clock::now();
+			SBVHnode* best_spot = FindBestSpot(tbr.left);
+			total_find_ms += std::chrono::duration<double, std::milli>(
+								 std::chrono::high_resolution_clock::now() - t_find1_start)
+								 .count();
+
+			// Profiling: Insert
+			auto t_ins1_start = std::chrono::high_resolution_clock::now();
+			InsertNode(tbr.left, tbr.node, best_spot);
+			total_insert_ms += std::chrono::duration<double, std::milli>(
+								   std::chrono::high_resolution_clock::now() - t_ins1_start)
+								   .count();
+
+			// --- CHILD 2 ---
+
+			// Profiling: Find Spot
+			auto t_find2_start = std::chrono::high_resolution_clock::now();
 			best_spot = FindBestSpot(tbr.right);
-			InsertNode(tbr.right, tbr.parent, best_spot);
+			total_find_ms += std::chrono::duration<double, std::milli>(
+								 std::chrono::high_resolution_clock::now() - t_find2_start)
+								 .count();
+
+			// Profiling: Insert
+			auto t_ins2_start = std::chrono::high_resolution_clock::now();
+			InsertNode(tbr.right, tbr.parent,
+					   best_spot);	// Note: Assuming tbr.parent is the correct node holder here
+									// based on your logic
+			total_insert_ms += std::chrono::duration<double, std::milli>(
+								   std::chrono::high_resolution_clock::now() - t_ins2_start)
+								   .count();
 		}
 
+		// --- PROFILING START: COST CALC ---
+		auto t_cost_start = std::chrono::high_resolution_clock::now();
+
 		curr_cost = CalculateSAHCost(root);
+
+		auto t_cost_end = std::chrono::high_resolution_clock::now();
+		// ----------------------------------
+
+		// --- PROFILING REPORT ---
+		double select_ms =
+			std::chrono::duration<double, std::milli>(t_select_end - t_select_start).count();
+		double cost_calc_ms =
+			std::chrono::duration<double, std::milli>(t_cost_end - t_cost_start).count();
+
+#ifdef DEBUG_OUTPUT
+		STATUS << "Batch Profile [ms] >> "
+			   << "Select: " << select_ms << " | "
+			   << "Remove: " << total_remove_ms << " | "
+			   << "FindSpot (B&B): " << total_find_ms << " | "
+			   << "Insert: " << total_insert_ms << " | "
+			   << "CostCalc: " << cost_calc_ms << endl;
+#endif
+		// ------------------------
+
 		if (curr_cost < best_cost) {
 			best_cost = curr_cost;
 			unimproved_count = 0;
@@ -221,9 +292,7 @@ CInsertionBVH::SBVHnode* CInsertionBVH::FindBestSpot(SBVHnode* orphan_node) {
 void CInsertionBVH::_FindBestSpot(SBVHnode* current_node, SBBox& orphan_box, float induced_cost,
 								  SBVHnode*& best_spot, float& best_cost, int current_depth) {
 	if (!current_node) return;
-	if (current_depth > 90) {
-		return;
-	}
+	if (induced_cost + orphan_box.SA2() >= best_cost) return;
 
 	SBBox curr_box = GetNodeAABB(current_node);
 
@@ -284,6 +353,9 @@ CInsertionBVH::ToBeReinserted CInsertionBVH::RemoveNodes(SBVHinterior* node) {
 	removed.node = node;
 	removed.left = node->left;
 	removed.right = node->right;
+
+	// refit AABBs up to root
+	RefitAABBs(grandparent);
 
 	return removed;
 }
@@ -354,7 +426,7 @@ void CInsertionBVH::calculateMComb(SBVHnode* node) {
 	msum = sa_sum > 0.0f ? sa / (0.5f * (sa_sum)) : 1.0f;
 
 	float sa_min = std::min(sa_left, sa_right);
-	mmin = sa_min > 0.0f ? sa / std::min(sa_left, sa_right) : 1.0f;
+	mmin = sa_min > 0.0f ? sa / sa_min : 1.0f;
 
 	mcomb = msum * marea * mmin;
 
@@ -372,8 +444,6 @@ void CInsertionBVH::FindTopOnePercent(
 	FindTopOnePercent(inner->left, min_heap, numUpdatedObjects);
 	FindTopOnePercent(inner->right, min_heap, numUpdatedObjects);
 
-	calculateMComb(node);
-
 	if (min_heap.size() < numUpdatedObjects) {
 		min_heap.push(inner);
 	} else if (inner->mcomb > min_heap.top()->mcomb) {
@@ -383,15 +453,33 @@ void CInsertionBVH::FindTopOnePercent(
 }
 
 std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(SBVHinterior* root) {
+	// --- TIMER START: Phase 1 (Calculate Metrics) ---
+	auto t1_start = std::chrono::high_resolution_clock::now();
+
+	// precalculate mcomb
+	calculateMComb(root);
+
+	auto t1_end = std::chrono::high_resolution_clock::now();
+	// ------------------------------------------------
+
 	size_t numUpdatedObjects = this->countObjects * this->k;
 	if (numUpdatedObjects < 10) numUpdatedObjects = 10;
 
 	std::priority_queue<SBVHinterior*, std::vector<SBVHinterior*>, ScoreCompare> min_heap;
 
+	// --- TIMER START: Phase 2 (Heap Traversal & Maintenance) ---
+	auto t2_start = std::chrono::high_resolution_clock::now();
+
 	FindTopOnePercent(root, min_heap, numUpdatedObjects);
+
+	auto t2_end = std::chrono::high_resolution_clock::now();
+	// ----------------------------------------------------------
 
 	std::vector<SBVHinterior*> result;
 	result.reserve(numUpdatedObjects);
+
+	// --- TIMER START: Phase 3 (Extraction & Reversal) ---
+	auto t3_start = std::chrono::high_resolution_clock::now();
 
 	while (!min_heap.empty()) {
 		result.push_back(min_heap.top());
@@ -400,6 +488,21 @@ std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(SBVHinte
 
 	// The heap pops smallest first, so we reverse to get Descending Order (Best First)
 	std::reverse(result.begin(), result.end());
+
+	auto t3_end = std::chrono::high_resolution_clock::now();
+	// ----------------------------------------------------
+
+	// --- PRINT PROFILING DATA ---
+	double ms_math = std::chrono::duration<double, std::milli>(t1_end - t1_start).count();
+	double ms_heap = std::chrono::duration<double, std::milli>(t2_end - t2_start).count();
+	double ms_extract = std::chrono::duration<double, std::milli>(t3_end - t3_start).count();
+	double ms_total = ms_math + ms_heap + ms_extract;
+
+	std::cout << "Select Profile [ms] >> "
+			  << "Math(Comb): " << ms_math << " | "
+			  << "Heap(Fill): " << ms_heap << " | "
+			  << "Extract: " << ms_extract << " || "
+			  << "TOTAL: " << ms_total << std::endl;
 
 	return result;
 }
