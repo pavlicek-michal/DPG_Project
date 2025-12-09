@@ -159,8 +159,8 @@ void CInsertionBVH::OptimizeBVH() {
 			// Profiling: Insert
 			auto t_ins2_start = std::chrono::high_resolution_clock::now();
 			InsertNode(tbr.right, tbr.parent,
-					   best_spot);	// Note: Assuming tbr.parent is the correct node holder here
-									// based on your logic
+					   best_spot);	// TODO: Note: Assuming tbr.parent is the correct node holder
+									// here based on your logic
 			total_insert_ms += std::chrono::duration<double, std::milli>(
 								   std::chrono::high_resolution_clock::now() - t_ins2_start)
 								   .count();
@@ -181,10 +181,9 @@ void CInsertionBVH::OptimizeBVH() {
 			std::chrono::duration<double, std::milli>(t_cost_end - t_cost_start).count();
 
 #ifdef DEBUG_OUTPUT
-		STATUS << "\n\nTree height: " << GetTreeHeight(this->root)
-			   << " | Internal Nodes: " << CountInternalNodes(this->root)
-			   << " | Leaf Nodes: " << CountLeafNodes(this->root) << endl
-			   << endl;
+		STATUS << "Tree height: " << GetTreeHeight(this->root)
+			   << " | Internal nodes: " << CountInternalNodes(this->root)
+			   << " | Leaf nodes: " << CountLeafNodes(this->root) << endl;
 		STATUS << "Batch Profile [ms] >> "
 			   << "Select: " << select_ms << " | "
 			   << "Remove: " << total_remove_ms << " | "
@@ -202,8 +201,10 @@ void CInsertionBVH::OptimizeBVH() {
 			unimproved_count++;
 			if (unimproved_count >= this->patience_random) {
 				selection_type = RANDOM;
+#ifdef DEBUG_OUTPUT
 				STATUS << "Switching to RANDOM selection after " << unimproved_count
 					   << " unimproved iterations and the current cost is " << curr_cost << endl;
+#endif
 			}
 		}
 	}
@@ -535,6 +536,7 @@ std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(SBVHinte
 	}
 
 	// The heap pops smallest first, so we reverse to get Descending Order (Best First)
+	// TODO: are we sure?
 	std::reverse(result.begin(), result.end());
 
 	auto t3_end = std::chrono::high_resolution_clock::now();
@@ -547,10 +549,6 @@ std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(SBVHinte
 	double ms_total = ms_math + ms_heap + ms_extract;
 
 #ifdef DEBUG_OUTPUT
-	STATUS << "\n\nTree height: " << GetTreeHeight(this->root)
-		   << " | Internal Nodes: " << CountInternalNodes(this->root)
-		   << " | Leaf Nodes: " << CountLeafNodes(this->root) << endl
-		   << endl;
 	STATUS << "Select Profile [ms] >> "
 		   << "Math(Comb): " << ms_math << " | "
 		   << "Heap(Fill): " << ms_heap << " | "
