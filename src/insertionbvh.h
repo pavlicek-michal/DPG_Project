@@ -28,11 +28,6 @@ class CInsertionBVH : public CTDBVH {
 	const int patience_total = 10;
 	const int patience_random = 5;	// how many times constant before randomly choosing nodes
 
-	// --- TEMP ---
-	int CountInternalNodes(SBVHnode* node);
-	int CountLeafNodes(SBVHnode* node);
-	int GetTreeHeight(SBVHnode* node);
-
 	// --- PRIVATE STRUCTS ---
 
 	// data struct that stores removed nodes that will be reinserted elsewhere
@@ -50,7 +45,18 @@ class CInsertionBVH : public CTDBVH {
 		}
 	};
 
-	// /// PRIVATE STRUCTS ///
+	// Add this private member to your class to reuse memory
+	struct BranchBoundNode {
+		SBVHnode* node;
+		float induced_cost;
+
+		// Min-heap: The item with the LOWEST induced_cost should be on top
+		bool operator>(const BranchBoundNode& other) const {
+			return induced_cost > other.induced_cost;
+		}
+	};
+
+	// --------------------------------- ///
 
 	// --- PRIVATE FUNCTIONS ---
 
@@ -62,16 +68,41 @@ class CInsertionBVH : public CTDBVH {
 	// recursively traverses the tree to calculate the total SAH cost
 	float CalculateSAHCost(SBVHnode* node);
 	// helper for getting SA of a node whether interior or leaf
-	float GetNodeSA(SBVHnode* node);
-	// helper for getting AABB of a node whether interior or leaf
-	SBBox GetNodeAABB(SBVHnode* node);
+	inline float GetNodeSA(SBVHnode* node) {
+		if (!node) {
+			return 0.0f;
+		}
 
-	// /// HELPER FUNCTIONS ///
+		if (node->GetType() == LEAF) {
+			return node->obj->GetBox().SA2();
+		} else {
+			SBVHinterior* inner_node = (SBVHinterior*)node;
+			return inner_node->bbox.SA2();
+		}
+	}
+	// helper for getting AABB of a node whether interior or leaf
+	inline SBBox GetNodeAABB(SBVHnode* node) {
+		if (!node) {
+			return SBBox();
+		}
+
+		if (node->GetType() == LEAF) {
+			return node->obj->GetBox();
+		} else {
+			SBVHinterior* inner_node = (SBVHinterior*)node;
+			return inner_node->bbox;
+		}
+	}
+
+	// --------------------------------- ///
 
 	// --- STEP 1: SELECTING NODES TO REMOVE ---
 
 	// Calculates the M_COMB metric for a specific node
-	void calculateMComb(SBVHnode* node);
+	void calculateMComb(
+		SBVHnode* node,
+		std::priority_queue<SBVHinterior*, std::vector<SBVHinterior*>, ScoreCompare>& min_heap,
+		size_t numUpdatedObjects);
 
 	enum SelectionType { COST, RANDOM };
 	// Main selector function that returns a batch of nodes to optimize
@@ -92,14 +123,14 @@ class CInsertionBVH : public CTDBVH {
 		std::priority_queue<SBVHinterior*, std::vector<SBVHinterior*>, ScoreCompare>& min_heap,
 		size_t k);
 
-	// /// STEP 1: SELECTING NODES TO REMOVE ///
+	// --------------------------------- ///
 
 	// --- STEP 2: REMOVAL OF NODES ---
 
 	// Detaches a node and its parent from the tree, rewiring the grandparent
 	CInsertionBVH::ToBeReinserted RemoveNodes(SBVHinterior* node);
 
-	// /// STEP 2: REMOVAL OF NODES ///
+	// --------------------------------- ///
 
 	// --- STEP 3: REINSERTING NODES ---
 
@@ -116,7 +147,7 @@ class CInsertionBVH : public CTDBVH {
 	// Updates the bounding boxes of ancestors after insertion
 	void RefitAABBs(SBVHinterior* node);
 
-	// /// STEP 3: REINSERTING NODES ///
+	// --------------------------------- ///
 
 	// --- STEP 4: TREE COMPACTION ---
 	typedef struct {
@@ -128,7 +159,7 @@ class CInsertionBVH : public CTDBVH {
 	void CollectTriangles(SBVHnode* node, std::vector<CObject3D*>& list);
 
 	CompactionCost TreeCompaction(SBVHnode* node);
-	// /// STEP 4: TREE COMPACTION ///
+	// --------------------------------- ///
 
    public:
 	// --- OVERRIDDEN PUBLIC FUNCTIONS ---
