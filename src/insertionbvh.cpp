@@ -158,7 +158,11 @@ void CInsertionBVH::OptimizeBVH() {
 		}
 	}
 
-	// TreeCompaction(this->root);
+	cout << "SAH before compaction: " << best_cost << endl;
+
+	TreeCompaction(this->root);
+
+	best_cost = CalculateSAHCost(this->root);
 }
 
 void CInsertionBVH::CollectTriangles(SBVHnode* node, std::vector<CObject3D*>& list) {
@@ -215,9 +219,9 @@ CInsertionBVH::CompactionCost CInsertionBVH::TreeCompaction(SBVHnode* node) {
 
 		CollectTriangles(inner_node, triangles);
 
-		CObjectList* objects = new CObjectList();
+		CCluster* objects = new CCluster();
 		for (auto triangle : triangles) {
-			objects->push_back(triangle);
+			objects->AddObject(triangle);
 		}
 
 		node->type = LEAF;	// inner_node is invalid now

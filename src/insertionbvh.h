@@ -30,6 +30,45 @@ class CInsertionBVH : public CTDBVH {
 
 	// --- PRIVATE STRUCTS ---
 
+	class CCluster : public CObject3D {
+	   public:
+		std::vector<CObject3D*> primitives;
+		SBBox cachedBox;
+
+		CCluster() {}
+
+		void AddObject(CObject3D* obj) {
+			primitives.push_back(obj);
+			cachedBox.Include(obj->GetBox());
+		}
+
+		// Efficient CCluster::NearestInt logic
+		bool NearestInt(CRay& ray, CHitPointInfo& info) const {
+			// 1. Box Check
+			// Initialize interval: from start of ray to the current closest hit
+			float tMin = 0.0f;
+			float tMax = info.GetT();
+
+			// ERROR FIX: Use 'RayIntersect' instead of 'Intersect'
+			if (!GetBox().RayIntersect(ray, tMin, tMax)) {
+				return false;
+			}
+
+			// 2. Object Iteration
+			bool hit = false;
+			for (const auto* obj : primitives) {
+				if (obj->NearestInt(ray, info)) {
+					hit = true;
+				}
+			}
+			return hit;
+		}
+
+		virtual SBBox GetBox() const override { return cachedBox; }
+
+		void FindNormal(CHitPointInfo& info) const override {}
+	};
+
 	// data struct that stores removed nodes that will be reinserted elsewhere
 	struct ToBeReinserted {
 		SBVHinterior* parent;
