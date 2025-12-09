@@ -18,6 +18,50 @@
 
 __BEGIN_GOLEM_SOURCE
 
+// TODO: TEMP REMOVE
+int CInsertionBVH::CountInternalNodes(SBVHnode* node) {
+	if (!node) return 0;
+
+	// Base case: If it's a leaf, it contributes 0 to the internal count
+	if (node->GetType() == LEAF) {
+		return 0;
+	}
+
+	SBVHinterior* inner = (SBVHinterior*)node;
+
+	// Recursive step: 1 (this node) + left subtree + right subtree
+	return 1 + CountInternalNodes(inner->left) + CountInternalNodes(inner->right);
+}
+
+int CInsertionBVH::CountLeafNodes(SBVHnode* node) {
+	if (!node) return 0;
+
+	// Base case: If it's a leaf, count it
+	if (node->GetType() == LEAF) {
+		return 1;
+	}
+
+	SBVHinterior* inner = (SBVHinterior*)node;
+
+	// Recursive step: Sum of leaves in children
+	return CountLeafNodes(inner->left) + CountLeafNodes(inner->right);
+}
+
+int CInsertionBVH::GetTreeHeight(SBVHnode* node) {
+	if (!node) return 0;
+
+	// Base case: A leaf has a height of 1 (or 0 depending on your definition)
+	// Using 1 here means a single root node has height 1.
+	if (node->GetType() == LEAF) {
+		return 1;
+	}
+
+	SBVHinterior* inner = (SBVHinterior*)node;
+
+	// Recursive step: 1 + the taller of the two children
+	return 1 + std::max(GetTreeHeight(inner->left), GetTreeHeight(inner->right));
+}
+
 void CInsertionBVH::BuildUp(const CObjectList& objlist) {
 	// calls the original BuildUp function from CTDBVH
 	CTDBVH::BuildUp(objlist);
@@ -26,15 +70,15 @@ void CInsertionBVH::BuildUp(const CObjectList& objlist) {
 
 	STATUS << "Starting SAH cost calculation." << endl;
 
-	OptimizeBVH(this->root);
+	OptimizeBVH();
 
 	// cost after
 	float finalCost = CalculateSAHCost(this->root);
 	STATUS << "Final SAH cost: " << finalCost << endl;
 }
 
-void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
-	float best_cost = CalculateSAHCost(root), curr_cost;
+void CInsertionBVH::OptimizeBVH() {
+	float best_cost = CalculateSAHCost(this->root), curr_cost;
 	unsigned int unimproved_count = 0;
 	STATUS << "Initial SAH cost: " << best_cost << endl;
 
@@ -44,8 +88,8 @@ void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
 		auto t_select_start = std::chrono::high_resolution_clock::now();
 
 		std::vector<CTDBVH::SBVHinterior*> to_optimize =
-			selection_type == COST ? SelectNodesToOptimize((SBVHinterior*)root)
-								   : SelectRandomNodesToOptimize((SBVHinterior*)root);
+			selection_type == COST ? SelectNodesToOptimize((SBVHinterior*)this->root)
+								   : SelectRandomNodesToOptimize((SBVHinterior*)this->root);
 
 		auto t_select_end = std::chrono::high_resolution_clock::now();
 		// ----------------------------------
@@ -125,7 +169,7 @@ void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
 		// --- PROFILING START: COST CALC ---
 		auto t_cost_start = std::chrono::high_resolution_clock::now();
 
-		curr_cost = CalculateSAHCost(root);
+		curr_cost = CalculateSAHCost(this->root);
 
 		auto t_cost_end = std::chrono::high_resolution_clock::now();
 		// ----------------------------------
@@ -137,6 +181,10 @@ void CInsertionBVH::OptimizeBVH(SBVHnode* root) {
 			std::chrono::duration<double, std::milli>(t_cost_end - t_cost_start).count();
 
 #ifdef DEBUG_OUTPUT
+		STATUS << "\n\nTree height: " << GetTreeHeight(this->root)
+			   << " | Internal Nodes: " << CountInternalNodes(this->root)
+			   << " | Leaf Nodes: " << CountLeafNodes(this->root) << endl
+			   << endl;
 		STATUS << "Batch Profile [ms] >> "
 			   << "Select: " << select_ms << " | "
 			   << "Remove: " << total_remove_ms << " | "
@@ -498,11 +546,17 @@ std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(SBVHinte
 	double ms_extract = std::chrono::duration<double, std::milli>(t3_end - t3_start).count();
 	double ms_total = ms_math + ms_heap + ms_extract;
 
-	std::cout << "Select Profile [ms] >> "
-			  << "Math(Comb): " << ms_math << " | "
-			  << "Heap(Fill): " << ms_heap << " | "
-			  << "Extract: " << ms_extract << " || "
-			  << "TOTAL: " << ms_total << std::endl;
+#ifdef DEBUG_OUTPUT
+	STATUS << "\n\nTree height: " << GetTreeHeight(this->root)
+		   << " | Internal Nodes: " << CountInternalNodes(this->root)
+		   << " | Leaf Nodes: " << CountLeafNodes(this->root) << endl
+		   << endl;
+	STATUS << "Select Profile [ms] >> "
+		   << "Math(Comb): " << ms_math << " | "
+		   << "Heap(Fill): " << ms_heap << " | "
+		   << "Extract: " << ms_extract << " || "
+		   << "TOTAL: " << ms_total << endl;
+#endif
 
 	return result;
 }

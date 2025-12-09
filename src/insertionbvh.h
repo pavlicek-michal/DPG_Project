@@ -28,6 +28,11 @@ class CInsertionBVH : public CTDBVH {
 	const int patience_total = 10;
 	const int patience_random = 5;	// how many times constant before randomly choosing nodes
 
+	// --- TEMP ---
+	int CountInternalNodes(SBVHnode* node);
+	int CountLeafNodes(SBVHnode* node);
+	int GetTreeHeight(SBVHnode* node);
+
 	// --- PRIVATE STRUCTS ---
 
 	// data struct that stores removed nodes that will be reinserted elsewhere
@@ -50,7 +55,7 @@ class CInsertionBVH : public CTDBVH {
 	// --- PRIVATE FUNCTIONS ---
 
 	// The main optimization function organizing the optimization passes
-	void OptimizeBVH(SBVHnode* root);
+	void OptimizeBVH();
 
 	// --- HELPER FUNCTIONS ---
 
