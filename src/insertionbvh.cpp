@@ -14,8 +14,6 @@
 #include "tdbvh.h"
 #include "world.h"
 
-// #define DEBUG_OUTPUT
-
 __BEGIN_GOLEM_SOURCE
 
 void CInsertionBVH::BuildUp(const CObjectList& objlist) {
@@ -28,6 +26,8 @@ void CInsertionBVH::BuildUp(const CObjectList& objlist) {
 
     STATUS << "Starting SAH cost calculation." << endl;
 
+    total_sah_cost = CalculateSAHCost(this->root);
+
     OptimizeBVH();
 
     // cost after
@@ -36,33 +36,21 @@ void CInsertionBVH::BuildUp(const CObjectList& objlist) {
 }
 
 void CInsertionBVH::OptimizeBVH() {
-    float best_cost = CalculateSAHCost(this->root), curr_cost;
+    float best_cost = total_sah_cost;
     unsigned int unimproved_count = 0;
     STATUS << "Initial SAH cost: " << best_cost << endl;
 
     SelectionType selection_type = COST;
     while (unimproved_count < this->patience_total) {
-        // --- PROFILING START: SELECTION ---
-        auto t_select_start = std::chrono::high_resolution_clock::now();
-
         std::vector<CTDBVH::SBVHinterior*> to_optimize =
             selection_type == COST
                 ? SelectNodesToOptimize((SBVHinterior*)this->root)
                 : SelectRandomNodesToOptimize((SBVHinterior*)this->root);
 
-        auto t_select_end = std::chrono::high_resolution_clock::now();
-        // ----------------------------------
-
         if (to_optimize.empty()) {
             STATUS << "No more nodes to optimize. Stopping." << endl;
             break;
         }
-
-        // --- PROFILING ACCUMULATORS ---
-        double total_remove_ms = 0.0;
-        double total_find_ms = 0.0;
-        double total_insert_ms = 0.0;
-        // ------------------------------
 
         for (SBVHinterior* node : to_optimize) {
             // node might have been removed already
@@ -77,88 +65,27 @@ void CInsertionBVH::OptimizeBVH() {
                 continue;
             }
 
-            // --- PROFILING: REMOVE ---
-            auto t_rem_start = std::chrono::high_resolution_clock::now();
             ToBeReinserted tbr = RemoveNodes(node);
-            total_remove_ms +=
-                std::chrono::duration<double, std::milli>(
-                    std::chrono::high_resolution_clock::now() - t_rem_start)
-                    .count();
-            // -------------------------
 
             // first insert the bigger SA node
             if (GetNodeSA(tbr.right) > GetNodeSA(tbr.left)) {
                 std::swap(tbr.left, tbr.right);
             }
 
-            // --- CHILD 1 ---
-
-            // Profiling: Find Spot
-            auto t_find1_start = std::chrono::high_resolution_clock::now();
             SBVHnode* best_spot = FindBestSpot(tbr.left);
-            total_find_ms +=
-                std::chrono::duration<double, std::milli>(
-                    std::chrono::high_resolution_clock::now() - t_find1_start)
-                    .count();
 
-            // Profiling: Insert
-            auto t_ins1_start = std::chrono::high_resolution_clock::now();
             InsertNode(tbr.left, tbr.node, best_spot);
-            total_insert_ms +=
-                std::chrono::duration<double, std::milli>(
-                    std::chrono::high_resolution_clock::now() - t_ins1_start)
-                    .count();
 
-            // --- CHILD 2 ---
-
-            // Profiling: Find Spot
-            auto t_find2_start = std::chrono::high_resolution_clock::now();
             best_spot = FindBestSpot(tbr.right);
-            total_find_ms +=
-                std::chrono::duration<double, std::milli>(
-                    std::chrono::high_resolution_clock::now() - t_find2_start)
-                    .count();
 
-            // Profiling: Insert
-            auto t_ins2_start = std::chrono::high_resolution_clock::now();
             InsertNode(
                 tbr.right, tbr.parent,
                 best_spot);  // TODO: Note: Assuming tbr.parent is the correct
                              // node holder here based on your logic
-            total_insert_ms +=
-                std::chrono::duration<double, std::milli>(
-                    std::chrono::high_resolution_clock::now() - t_ins2_start)
-                    .count();
         }
 
-        // --- PROFILING START: COST CALC ---
-        auto t_cost_start = std::chrono::high_resolution_clock::now();
-
-        curr_cost = CalculateSAHCost(this->root);
-
-        auto t_cost_end = std::chrono::high_resolution_clock::now();
-        // ----------------------------------
-
-        // --- PROFILING REPORT ---
-        double select_ms = std::chrono::duration<double, std::milli>(
-                               t_select_end - t_select_start)
-                               .count();
-        double cost_calc_ms =
-            std::chrono::duration<double, std::milli>(t_cost_end - t_cost_start)
-                .count();
-
-#ifdef DEBUG_OUTPUT
-        STATUS << "Batch Profile [ms] >> "
-               << "Select: " << select_ms << " | "
-               << "Remove: " << total_remove_ms << " | "
-               << "FindSpot (B&B): " << total_find_ms << " | "
-               << "Insert: " << total_insert_ms << " | "
-               << "CostCalc: " << cost_calc_ms << endl;
-#endif
-        // ------------------------
-
-        if (curr_cost < best_cost) {
-            best_cost = curr_cost;
+        if (total_sah_cost < best_cost) {
+            best_cost = total_sah_cost;
             unimproved_count = 0;
             selection_type = COST;
         } else {
@@ -170,112 +97,7 @@ void CInsertionBVH::OptimizeBVH() {
     }
 
     cout << "SAH before compaction: " << best_cost << endl;
-
-    TreeCompaction(this->root);
-
-    best_cost = CalculateSAHCost(this->root);
 }
-
-void CInsertionBVH::CollectTriangles(SBVHnode* node,
-                                     std::vector<CObject3D*>& list) {
-    if (!node) return;
-
-    if (node->GetType() == LEAF) {
-        list.push_back(node->obj);
-        return;
-    }
-
-    SBVHinterior* inner_node = (SBVHinterior*)node;
-    CollectTriangles(inner_node->left, list);
-    CollectTriangles(inner_node->right, list);
-}
-
-void CInsertionBVH::DeleteSubtree(SBVHnode* node) {
-    if (!node) return;
-
-    if (node->type != 0) {
-        SBVHinterior* inner = (SBVHinterior*)node;
-        DeleteSubtree(inner->left);
-        DeleteSubtree(inner->right);
-    }
-
-    delete node;
-}
-
-void CInsertionBVH::TreeCompaction(SBVHnode* node) {
-    if (!node || node->GetType() == LEAF) return;
-
-    SBVHinterior* inner = (SBVHinterior*)node;
-
-    TreeCompaction(inner->left);
-    TreeCompaction(inner->right);
-
-    if (inner->left->GetType() == LEAF && inner->right->GetType() == LEAF) {
-        // TODO: remove
-        if (dynamic_cast<DoubleTriangle*>(inner->left->obj)) return;
-        if (dynamic_cast<DoubleTriangle*>(inner->right->obj)) return;
-
-        DoubleTriangle* dt = new DoubleTriangle();
-        dt->AddObject(inner->left->obj);
-        dt->AddObject(inner->right->obj);
-
-        delete inner->left;
-        delete inner->right;
-
-        inner->left = nullptr;
-        inner->right = nullptr;
-
-        node->type = LEAF;
-        node->obj = dt;
-    }
-}
-
-/*CInsertionBVH::CompactionCost CInsertionBVH::TreeCompaction(SBVHnode* node) {
-  if (!node) return {0, 0.0f};
-
-  // if leaf, we just return
-  if (node->GetType() == LEAF) {
-        float sa = node->obj->GetBox().SA2();
-
-        return {1, sa * this->c_I * 1.0f};
-  }
-
-  SBVHinterior* inner_node = (SBVHinterior*)node;
-
-  // post-order first check children
-  CompactionCost leftStats = TreeCompaction(inner_node->left);
-  CompactionCost rightStats = TreeCompaction(inner_node->right);
-
-  // calculate costs
-  float costKeep, costCollapse;
-  unsigned int numTriangles = leftStats.num_triangles +
-rightStats.num_triangles; float sa = inner_node->bbox.SA2();
-
-  costKeep = (this->c_T * sa) + leftStats.cost + rightStats.cost;
-  costCollapse = this->c_I * sa * numTriangles;
-
-  if (costCollapse < costKeep) {
-        std::vector<CObject3D*> triangles;
-
-        CollectTriangles(inner_node, triangles);
-
-        CCluster* objects = new CCluster();
-        for (auto triangle : triangles) {
-          objects->AddObject(triangle);
-        }
-
-        node->type = LEAF;	// inner_node is invalid now
-        DeleteSubtree(inner_node->left);
-        DeleteSubtree(inner_node->right);
-        inner_node->left = nullptr;
-        inner_node->right = nullptr;
-        node->obj = (CObject3D*)objects;
-
-        return {numTriangles, costCollapse};
-  }
-
-  return {numTriangles, costKeep};
-}*/
 
 void CInsertionBVH::InsertNode(SBVHnode* node, SBVHinterior* parent,
                                SBVHnode* spot) {
@@ -300,8 +122,10 @@ void CInsertionBVH::InsertNode(SBVHnode* node, SBVHinterior* parent,
 
     parent->left = spot;
     parent->right = node;
-
     node->parent = parent;
+
+    parent->bbox = GetNodeAABB(parent->left);
+    parent->bbox.Include(GetNodeAABB(parent->right));
 
     // refit all AABBs up to root
     RefitAABBs(parent);
@@ -316,10 +140,7 @@ void CInsertionBVH::RefitAABBs(SBVHinterior* node) {
         node->bbox = GetNodeAABB(node->left);
         node->bbox.Include(GetNodeAABB(node->right));
 
-        // no need to walk up, the child bbox is inside the parent bbox
-        if (node->bbox.SA2() == old_bbox.SA2()) {
-            break;
-        }
+        this->total_sah_cost += node->bbox.SA2() - old_bbox.SA2();
 
         // move up
         node = (SBVHinterior*)node->parent;
@@ -335,16 +156,19 @@ CInsertionBVH::SBVHnode* CInsertionBVH::FindBestSpot(SBVHnode* orphan_node) {
     SBVHnode* best_spot = nullptr;
     float best_cost = std::numeric_limits<float>::infinity();
 
-    std::vector<BranchBoundNode> container;
-    std::priority_queue<BranchBoundNode, std::vector<BranchBoundNode>,
-                        std::greater<BranchBoundNode>>
-        pq(std::greater<BranchBoundNode>(), std::move(container));
+    m_search_queue.clear();
 
-    pq.push({(SBVHnode*)this->root, 0.0f});
+    auto cmp = [](const BranchBoundNode& a, const BranchBoundNode& b) {
+        return a.induced_cost > b.induced_cost;
+    };
 
-    while (!pq.empty()) {
-        BranchBoundNode current = pq.top();
-        pq.pop();
+    // Push root
+    m_search_queue.push_back({(SBVHnode*)this->root, 0.0f});
+
+    while (!m_search_queue.empty()) {
+        std::pop_heap(m_search_queue.begin(), m_search_queue.end(), cmp);
+        BranchBoundNode current = m_search_queue.back();
+        m_search_queue.pop_back();
 
         if (current.induced_cost + orphan_sa >= best_cost) {
             break;  // the queue is full of same or worse costs
@@ -369,8 +193,13 @@ CInsertionBVH::SBVHnode* CInsertionBVH::FindBestSpot(SBVHnode* orphan_node) {
                 current.induced_cost + combined_box.SA2() - curr_box.SA2();
 
             if (next_induced_cost + orphan_sa < best_cost) {
-                pq.push({inner_node->left, next_induced_cost});
-                pq.push({inner_node->right, next_induced_cost});
+                m_search_queue.push_back({inner_node->left, next_induced_cost});
+                std::push_heap(m_search_queue.begin(), m_search_queue.end(),
+                               cmp);
+                m_search_queue.push_back(
+                    {inner_node->right, next_induced_cost});
+                std::push_heap(m_search_queue.begin(), m_search_queue.end(),
+                               cmp);
             }
         }
     }

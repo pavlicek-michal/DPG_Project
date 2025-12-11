@@ -21,7 +21,7 @@ using namespace std;
 #include "tdbvh.h"
 
 __BEGIN_GOLEM_HEADER
-
+#define CLUSTER_TYPE_ID 42
 class CInsertionBVH : public CTDBVH {
     static constexpr int c_T = 3;  // cost of traversal, same as in paper
     static constexpr int c_I = 2;  // cost of intersection, same as in paper
@@ -31,6 +31,8 @@ class CInsertionBVH : public CTDBVH {
     static constexpr int patience_total = 10;
     static constexpr int patience_random =
         5;  // how many times constant before randomly choosing nodes
+
+    float total_sah_cost = 0;
 
     // --- PRIVATE STRUCTS --
 
@@ -61,6 +63,8 @@ class CInsertionBVH : public CTDBVH {
             return induced_cost > other.induced_cost;
         }
     };
+
+    std::vector<BranchBoundNode> m_search_queue;
 
     // --------------------------------- ///
 
@@ -165,42 +169,6 @@ class CInsertionBVH : public CTDBVH {
     // --------------------------------- ///
 
     // --- STEP 4: TREE COMPACTION ---
-    typedef struct {
-        unsigned int num_triangles;
-        float cost;
-    } CompactionCost;
-
-    void DeleteSubtree(SBVHnode* node);
-    void CollectTriangles(SBVHnode* node, std::vector<CObject3D*>& list);
-
-    class DoubleTriangle : public CObject3D {
-       public:
-        std::vector<CObject3D*> primitives;
-        SBBox box;
-
-        DoubleTriangle() : CObject3D() {}
-
-        bool NearestInt(CRay& ray, CHitPointInfo& info) const {
-            bool hitAny = false;
-            for (auto primitive : this->primitives) {
-                if (primitive->NearestInt(ray, info)) {
-                    hitAny = true;
-                }
-            }
-            return hitAny;
-        }
-
-        void AddObject(CObject3D* obj) {
-            primitives.push_back(obj);
-            box.Include(obj->GetBox());
-        }
-
-        virtual SBBox GetBox() const override { return box; }
-
-        void FindNormal(CHitPointInfo& info) const override {}
-    };
-
-    void TreeCompaction(SBVHnode* node);
     // --------------------------------- ///
 
    public:
