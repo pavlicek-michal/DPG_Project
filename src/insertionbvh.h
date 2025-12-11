@@ -9,29 +9,37 @@
 
 using namespace std;
 
+#include <limits>
 #include <queue>
 #include <set>
 #include <vector>
 
+#include "environ.h"
 #include "tdbvh.h"
 
 __BEGIN_GOLEM_HEADER
 
 /** Insertion-based optimized BVH based on the tdbvh.h implementing the paper
   "Fast Insertion-Based Optimization of Bounding Volume Hierarchies".
-*/
+  */
 class CInsertionBVH : public CTDBVH {
   // --- VARIABLES ---
+protected:
+  // getting the global.env file
+  CEnvironment *_environment;
+
 private:
-  static constexpr int C_T = 3;  ///< cost of traversal, same as in paper
-  static constexpr int C_I = 2;  ///< cost of intersection, same as in paper
-  static constexpr float K =
+  bool optimize = true;  ///< flag to enable/disable optimization
+  float mCostTraversal =
+      3.0f;  ///< cost of traversing one interior node in SAH cost model
+  float mCostIntersection =
+      2.0f;  ///< cost of intersecting one primitive in SAH cost
+  float mKFactor =
       0.01f;  ///< factor for selecting top k percent nodes to optimize
 
-  static constexpr int PATIENCE_TOTAL =
-      10;  ///< how many times does the tree cost have to be constant before
-           ///< stopping the algorithm
-  static constexpr int PATIENCE_RANDOM =
+  int mPatienceTotal = 10;  ///< how many times does the tree cost have to be
+                            ///< constant before stopping the algorithm
+  int mPatienceRandom =
       5;  ///< how many times constant before randomly choosing nodes
 
   float mTotalSAHCost = 0.0f;  ///< incremental counter of SAH

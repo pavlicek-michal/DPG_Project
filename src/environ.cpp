@@ -117,6 +117,15 @@ CEnvironment::CEnvironment()
   // The image multiplier
   RegisterOption("Image.HDR.multiplier", optFloat, NULL, "1.0");
 
+  // ---------------------------------------------------------------------
+  // Insertion-based Optimization parameters (Michal Pavlíček, 11. 12. 2025)
+  RegisterOption("InsertionOptimization.optimize", optBool, NULL, "ON");
+  RegisterOption("InsertionOptimization.costTraversal", optFloat, NULL, "3.0");
+  RegisterOption("InsertionOptimization.costIntersection", optFloat, NULL, "2.0");
+  RegisterOption("InsertionOptimization.kFactor", optFloat, NULL, "0.01");
+  RegisterOption("InsertionOptimization.patienceTotal", optInt, NULL, "10");
+  RegisterOption("InsertionOptimization.patienceRandom", optInt, NULL, "5");
+
   return;
 }
 

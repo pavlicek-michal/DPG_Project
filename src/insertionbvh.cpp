@@ -6,11 +6,10 @@
 
 #include "insertionbvh.h"
 
-#include <limits>
-#include <queue>
-#include <vector>
+#include <iomanip>
 
 #include "configg.h"
+#include "environ.h"
 #include "tdbvh.h"
 #include "world.h"
 
@@ -20,6 +19,18 @@ __BEGIN_GOLEM_SOURCE
 void
 CInsertionBVH::BuildUp(const CObjectList &objlist)
 {
+  STATUS << std::fixed << std::setprecision(0);
+
+  _environment = &(world->_environment);
+
+  _environment->GetBool("InsertionOptimization.optimize", optimize);
+  _environment->GetFloat("InsertionOptimization.costTraversal", mCostTraversal);
+  _environment->GetFloat("InsertionOptimization.costIntersection",
+                         mCostIntersection);
+  _environment->GetFloat("InsertionOptimization.kFactor", mKFactor);
+  _environment->GetInt("InsertionOptimization.patienceTotal", mPatienceTotal);
+  _environment->GetInt("InsertionOptimization.patienceRandom", mPatienceRandom);
+
   // calls the original BuildUp function from CTDBVH
   CTDBVH::BuildUp(objlist);
 
@@ -34,6 +45,8 @@ CInsertionBVH::BuildUp(const CObjectList &objlist)
   OptimizeBVH();
 
   STATUS << "Final SAH cost: " << CalculateSAHCost(this->root) << endl;
+
+  STATUS << std::setprecision(3);
 }
 
 // Main Insertion-based optimization function orchestrating the other methods
@@ -44,7 +57,7 @@ CInsertionBVH::OptimizeBVH()
   unsigned int unimprovedIterationsCount = 0;
   SelectionType selectionType = eCost;
 
-  while (unimprovedIterationsCount < this->PATIENCE_TOTAL) {
+  while (unimprovedIterationsCount < this->mPatienceTotal) {
     std::vector<CTDBVH::SBVHinterior *> toOptimize =
         selectionType == eCost
             ? SelectNodesToOptimize((SBVHinterior *)this->root)
@@ -85,7 +98,7 @@ CInsertionBVH::OptimizeBVH()
     }
     else {
       unimprovedIterationsCount++;
-      if (unimprovedIterationsCount >= this->PATIENCE_RANDOM) {
+      if (unimprovedIterationsCount >= this->mPatienceRandom) {
         selectionType = eRandom;
       }
     }
@@ -101,17 +114,21 @@ CInsertionBVH::CalculateSAHCost(SBVHnode *node)
   }
 
   if (node->GetType() == LEAF) {
+    float area = node->obj->GetBox().SA2();
+
+    int primitives = 1;
+
+    // TODO: choose what is better
     return 0.0f;
+    return area * primitives * mCostIntersection;
   }
 
   SBVHinterior *innerNode = (SBVHinterior *)node;
 
-  float sa = innerNode->bbox.SA2();
+  float cost = innerNode->bbox.SA2() * mCostTraversal;
 
-  sa += CalculateSAHCost(innerNode->left);
-  sa += CalculateSAHCost(innerNode->right);
-
-  return sa;
+  return cost + CalculateSAHCost(innerNode->left) +
+         CalculateSAHCost(innerNode->right);
 }
 
 // Finds a number of nodes (determined by this->K) with largest mComb value
@@ -162,7 +179,7 @@ CInsertionBVH::FindLargestNodes(
 std::vector<CTDBVH::SBVHinterior *>
 CInsertionBVH::SelectNodesToOptimize(SBVHinterior *root)
 {
-  size_t numUpdatedObjects = this->countObjects * this->K;
+  size_t numUpdatedObjects = this->countObjects * this->mKFactor;
   if (numUpdatedObjects < 10)
     numUpdatedObjects = 10 > this->countObjects ? this->countObjects : 10;
 
@@ -192,7 +209,7 @@ CInsertionBVH::SelectRandomNodesToOptimize(SBVHinterior *root)
 {
   // k% of randomly selected nodes
   int numInternal = CountInternalNodes(root);
-  size_t numRandomlySelected = numInternal * this->K;
+  size_t numRandomlySelected = numInternal * this->mKFactor;
 
   // generate numRandomlySelected numbers
   std::set<size_t> randomIndices;
