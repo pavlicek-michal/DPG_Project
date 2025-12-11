@@ -31,8 +31,7 @@ void CInsertionBVH::BuildUp(const CObjectList& objlist) {
     OptimizeBVH();
 
     // cost after
-    float finalCost = CalculateSAHCost(this->root);
-    STATUS << "Final SAH cost: " << finalCost << endl;
+    STATUS << "Final SAH cost: " << CalculateSAHCost(this->root) << endl;
 }
 
 void CInsertionBVH::OptimizeBVH() {
@@ -59,9 +58,6 @@ void CInsertionBVH::OptimizeBVH() {
             }
             // to_optimize cant be root or root's child
             if (node->parent == nullptr) {
-                continue;
-            }
-            if (node->parent->parent == nullptr) {
                 continue;
             }
 
@@ -124,9 +120,6 @@ void CInsertionBVH::InsertNode(SBVHnode* node, SBVHinterior* parent,
     parent->right = node;
     node->parent = parent;
 
-    parent->bbox = GetNodeAABB(parent->left);
-    parent->bbox.Include(GetNodeAABB(parent->right));
-
     // refit all AABBs up to root
     RefitAABBs(parent);
 }
@@ -135,12 +128,14 @@ void CInsertionBVH::RefitAABBs(SBVHinterior* node) {
     // check if we are past the root
     while (node != nullptr) {
         SBBox old_bbox = node->bbox;
+        float old_sa = old_bbox.SA2();
 
         // recalculate new AABB from both children
         node->bbox = GetNodeAABB(node->left);
         node->bbox.Include(GetNodeAABB(node->right));
+        float new_sa = node->bbox.SA2();
 
-        this->total_sah_cost += node->bbox.SA2() - old_bbox.SA2();
+        this->total_sah_cost += (new_sa - old_sa);
 
         // move up
         node = (SBVHinterior*)node->parent;
@@ -217,15 +212,26 @@ CInsertionBVH::ToBeReinserted CInsertionBVH::RemoveNodes(SBVHinterior* node) {
 
     SBVHnode* sibling = (parent->left == node) ? parent->right : parent->left;
 
-    if (grandparent->left == node->parent) {
-        grandparent->left = sibling;
-    } else {
-        grandparent->right = sibling;
-    }
+    if (grandparent) {
+        if (grandparent->left == node->parent) {
+            grandparent->left = sibling;
+        } else {
+            grandparent->right = sibling;
+        }
 
-    // update sibling parent
-    if (sibling) {
-        sibling->parent = grandparent;
+        // update sibling parent
+        if (sibling) {
+            sibling->parent = grandparent;
+        }
+
+        // refit AABBs up to root
+        RefitAABBs(grandparent);
+    } else {
+        // sibling becomes new root
+        this->root = sibling;
+        if (sibling) {
+            sibling->parent = nullptr;
+        }
     }
 
     // create the return struct
@@ -233,9 +239,6 @@ CInsertionBVH::ToBeReinserted CInsertionBVH::RemoveNodes(SBVHinterior* node) {
     removed.node = node;
     removed.left = node->left;
     removed.right = node->right;
-
-    // refit AABBs up to root
-    RefitAABBs(grandparent);
 
     return removed;
 }
@@ -316,8 +319,8 @@ std::vector<CTDBVH::SBVHinterior*> CInsertionBVH::SelectNodesToOptimize(
         min_heap.pop();
     }
 
-    // The heap pops smallest first, so we reverse to get Descending Order (Best
-    // First)
+    // The heap pops smallest first, so we reverse to get Descending Order
+    // (Best First)
     // TODO: are we sure?
     std::reverse(result.begin(), result.end());
 
