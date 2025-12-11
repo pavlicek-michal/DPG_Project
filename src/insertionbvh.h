@@ -14,204 +14,201 @@
 
 using namespace std;
 
+#include <queue>
 #include <set>
+#include <vector>
 
 #include "tdbvh.h"
 
 __BEGIN_GOLEM_HEADER
 
 class CInsertionBVH : public CTDBVH {
-	const int c_T = 3;		// cost of traversal, same as in paper
-	const int c_I = 2;		// cost of intersection, same as in paper
-	const float k = 0.01f;	// factor for selecting top k percent nodes to optimize
-	// how many times does the tree have to be constant before stopping
-	const int patience_total = 10;
-	const int patience_random = 5;	// how many times constant before randomly choosing nodes
+  static constexpr int c_T = 3;  // cost of traversal, same as in paper
+  static constexpr int c_I = 2;  // cost of intersection, same as in paper
+  static constexpr float k =
+      0.01f;  // factor for selecting top k percent nodes to optimize
+  // how many times does the tree have to be constant before stopping
+  static constexpr int patience_total = 10;
+  static constexpr int patience_random =
+      5;  // how many times constant before randomly choosing nodes
 
-	// --- PRIVATE STRUCTS ---
+  // --- PRIVATE STRUCTS --
 
-	class CCluster : public CObject3D {
-	   public:
-		std::vector<CObject3D*> primitives;
-		SBBox cachedBox;
+  // data struct that stores removed nodes that will be reinserted elsewhere
+  struct ToBeReinserted {
+    SBVHinterior *parent;
+    SBVHinterior *node;
+    SBVHnode *left;
+    SBVHnode *right;
+  };
 
-		CCluster() {}
+  // comparison struct for priority queue used when selecting nodes to optimize
+  struct ScoreCompare {
+    bool operator()(const CTDBVH::SBVHinterior *a,
+                    const CTDBVH::SBVHinterior *b)
+    {
+      return a->mcomb > b->mcomb;
+    }
+  };
 
-		void AddObject(CObject3D* obj) {
-			primitives.push_back(obj);
-			cachedBox.Include(obj->GetBox());
-		}
+  // Add this private member to your class to reuse memory
+  struct BranchBoundNode {
+    SBVHnode *node;
+    float induced_cost;
 
-		// Efficient CCluster::NearestInt logic
-		bool NearestInt(CRay& ray, CHitPointInfo& info) const {
-			// 1. Box Check
-			// Initialize interval: from start of ray to the current closest hit
-			float tMin = 0.0f;
-			float tMax = info.GetT();
+    // Min-heap: The item with the LOWEST induced_cost should be on top
+    bool operator>(const BranchBoundNode &other) const
+    {
+      return induced_cost > other.induced_cost;
+    }
+  };
 
-			// ERROR FIX: Use 'RayIntersect' instead of 'Intersect'
-			if (!GetBox().RayIntersect(ray, tMin, tMax)) {
-				return false;
-			}
+  // --------------------------------- ///
 
-			// 2. Object Iteration
-			bool hit = false;
-			for (const auto* obj : primitives) {
-				if (obj->NearestInt(ray, info)) {
-					hit = true;
-				}
-			}
-			return hit;
-		}
+  // --- PRIVATE FUNCTIONS ---
 
-		virtual SBBox GetBox() const override { return cachedBox; }
+  // The main optimization function organizing the optimization passes
+  void OptimizeBVH();
 
-		void FindNormal(CHitPointInfo& info) const override {}
-	};
+  // --- HELPER FUNCTIONS ---
 
-	// data struct that stores removed nodes that will be reinserted elsewhere
-	struct ToBeReinserted {
-		SBVHinterior* parent;
-		SBVHinterior* node;
-		SBVHnode* left;
-		SBVHnode* right;
-	};
+  // recursively traverses the tree to calculate the total SAH cost
+  float CalculateSAHCost(SBVHnode *node);
+  // helper for getting SA of a node whether interior or leaf
+  inline float GetNodeSA(SBVHnode *node)
+  {
+    if (!node) {
+      return 0.0f;
+    }
 
-	// comparison struct for priority queue used when selecting nodes to optimize
-	struct ScoreCompare {
-		bool operator()(const CTDBVH::SBVHinterior* a, const CTDBVH::SBVHinterior* b) {
-			return a->mcomb > b->mcomb;
-		}
-	};
+    if (node->GetType() == LEAF) {
+      return node->obj->GetBox().SA2();
+    }
+    else {
+      SBVHinterior *inner_node = (SBVHinterior *)node;
+      return inner_node->bbox.SA2();
+    }
+  }
+  // helper for getting AABB of a node whether interior or leaf
+  inline SBBox GetNodeAABB(SBVHnode *node)
+  {
+    if (!node) {
+      return SBBox();
+    }
 
-	// Add this private member to your class to reuse memory
-	struct BranchBoundNode {
-		SBVHnode* node;
-		float induced_cost;
+    if (node->GetType() == LEAF) {
+      return node->obj->GetBox();
+    }
+    else {
+      SBVHinterior *inner_node = (SBVHinterior *)node;
+      return inner_node->bbox;
+    }
+  }
 
-		// Min-heap: The item with the LOWEST induced_cost should be on top
-		bool operator>(const BranchBoundNode& other) const {
-			return induced_cost > other.induced_cost;
-		}
-	};
+  // --------------------------------- ///
 
-	// --------------------------------- ///
+  // --- STEP 1: SELECTING NODES TO REMOVE ---
 
-	// --- PRIVATE FUNCTIONS ---
+  // Calculates the M_COMB metric for a specific node
+  void calculateMComb(
+      SBVHnode *node,
+      std::priority_queue<SBVHinterior *, std::vector<SBVHinterior *>,
+                          ScoreCompare> &min_heap,
+      size_t numUpdatedObjects);
 
-	// The main optimization function organizing the optimization passes
-	void OptimizeBVH();
+  enum SelectionType { COST, RANDOM };
+  // Main selector function that returns a batch of nodes to optimize
+  std::vector<CTDBVH::SBVHinterior *> SelectNodesToOptimize(SBVHinterior *root);
 
-	// --- HELPER FUNCTIONS ---
+  std::vector<CTDBVH::SBVHinterior *> SelectRandomNodesToOptimize(
+      SBVHinterior *root);
 
-	// recursively traverses the tree to calculate the total SAH cost
-	float CalculateSAHCost(SBVHnode* node);
-	// helper for getting SA of a node whether interior or leaf
-	inline float GetNodeSA(SBVHnode* node) {
-		if (!node) {
-			return 0.0f;
-		}
+  void _SelectRandomNodesToOptimize(
+      SBVHinterior *curr_node, size_t &curr_index,
+      std::set<size_t> &random_indices,
+      std::vector<CTDBVH::SBVHinterior *> &result);
+  int countInternalNodes(SBVHnode *node)
+  {
+    if (!node || node->GetType() == LEAF)
+      return 0;
+    SBVHinterior *inner = (SBVHinterior *)node;
+    return 1 + countInternalNodes(inner->left) +
+           countInternalNodes(inner->right);
+  }
 
-		if (node->GetType() == LEAF) {
-			return node->obj->GetBox().SA2();
-		} else {
-			SBVHinterior* inner_node = (SBVHinterior*)node;
-			return inner_node->bbox.SA2();
-		}
-	}
-	// helper for getting AABB of a node whether interior or leaf
-	inline SBBox GetNodeAABB(SBVHnode* node) {
-		if (!node) {
-			return SBBox();
-		}
+  // Recursive helper to populate the Min-Heap with the worst nodes
+  void FindTopOnePercent(
+      SBVHnode *node,
+      std::priority_queue<SBVHinterior *, std::vector<SBVHinterior *>,
+                          ScoreCompare> &min_heap,
+      size_t k);
 
-		if (node->GetType() == LEAF) {
-			return node->obj->GetBox();
-		} else {
-			SBVHinterior* inner_node = (SBVHinterior*)node;
-			return inner_node->bbox;
-		}
-	}
+  // --------------------------------- ///
 
-	// --------------------------------- ///
+  // --- STEP 2: REMOVAL OF NODES ---
 
-	// --- STEP 1: SELECTING NODES TO REMOVE ---
+  // Detaches a node and its parent from the tree, rewiring the grandparent
+  CInsertionBVH::ToBeReinserted RemoveNodes(SBVHinterior *node);
 
-	// Calculates the M_COMB metric for a specific node
-	void calculateMComb(
-		SBVHnode* node,
-		std::priority_queue<SBVHinterior*, std::vector<SBVHinterior*>, ScoreCompare>& min_heap,
-		size_t numUpdatedObjects);
+  // --------------------------------- ///
 
-	enum SelectionType { COST, RANDOM };
-	// Main selector function that returns a batch of nodes to optimize
-	std::vector<CTDBVH::SBVHinterior*> SelectNodesToOptimize(SBVHinterior* root);
-	std::vector<CTDBVH::SBVHinterior*> SelectRandomNodesToOptimize(SBVHinterior* root);
-	void _SelectRandomNodesToOptimize(SBVHinterior* curr_node, size_t& curr_index,
-									  std::set<size_t>& random_indices,
-									  std::vector<CTDBVH::SBVHinterior*>& result);
-	int countInternalNodes(SBVHnode* node) {
-		if (!node || node->GetType() == LEAF) return 0;
-		SBVHinterior* inner = (SBVHinterior*)node;
-		return 1 + countInternalNodes(inner->left) + countInternalNodes(inner->right);
-	}
+  // --- STEP 3: REINSERTING NODES ---
 
-	// Recursive helper to populate the Min-Heap with the worst nodes
-	void FindTopOnePercent(
-		SBVHnode* node,
-		std::priority_queue<SBVHinterior*, std::vector<SBVHinterior*>, ScoreCompare>& min_heap,
-		size_t k);
+  // Main function to find best spot for reinsertion (wrapper for the search)
+  CInsertionBVH::SBVHnode *FindBestSpot(SBVHnode *orphan_node);
 
-	// --------------------------------- ///
+  // Recursive Branch-and-Bound search to find the optimal insertion location
+  void _FindBestSpot(SBVHnode *current_node, SBBox &orphan_box,
+                     float induced_cost, SBVHnode *&best_spot, float &best_cost,
+                     int current_depth);
 
-	// --- STEP 2: REMOVAL OF NODES ---
+  // Physically inserts the node at the chosen spot and updates pointers
+  void InsertNode(SBVHnode *node, SBVHinterior *parent, SBVHnode *spot);
 
-	// Detaches a node and its parent from the tree, rewiring the grandparent
-	CInsertionBVH::ToBeReinserted RemoveNodes(SBVHinterior* node);
+  // Updates the bounding boxes of ancestors after insertion
+  void RefitAABBs(SBVHinterior *node);
 
-	// --------------------------------- ///
+  // --------------------------------- ///
 
-	// --- STEP 3: REINSERTING NODES ---
+  // --- STEP 4: TREE COMPACTION ---
+  typedef struct {
+    unsigned int num_triangles;
+    float cost;
+  } CompactionCost;
 
-	// Main function to find best spot for reinsertion (wrapper for the search)
-	CInsertionBVH::SBVHnode* FindBestSpot(SBVHnode* orphan_node);
+  void DeleteSubtree(SBVHnode *node);
+  void CollectTriangles(SBVHnode *node, std::vector<CObject3D *> &list);
 
-	// Recursive Branch-and-Bound search to find the optimal insertion location
-	void _FindBestSpot(SBVHnode* current_node, SBBox& orphan_box, float induced_cost,
-					   SBVHnode*& best_spot, float& best_cost, int current_depth);
+  class DoubleTriangle : public CObject3D {
+  public:
+    CObject3D *primitive;
+    SBBox box;
 
-	// Physically inserts the node at the chosen spot and updates pointers
-	void InsertNode(SBVHnode* node, SBVHinterior* parent, SBVHnode* spot);
+    bool NearestInt(CRay &ray, CHitPointInfo &info) const
+    {
+      return primitive->NearestInt(ray, info);
+    }
 
-	// Updates the bounding boxes of ancestors after insertion
-	void RefitAABBs(SBVHinterior* node);
+    virtual SBBox GetBox() const override { return box; }
 
-	// --------------------------------- ///
+    void FindNormal(CHitPointInfo &info) const override {}
+  };
 
-	// --- STEP 4: TREE COMPACTION ---
-	typedef struct {
-		unsigned int num_triangles;
-		float cost;
-	} CompactionCost;
+  void TreeCompaction(SBVHnode *node);
+  // --------------------------------- ///
 
-	void DeleteSubtree(SBVHnode* node);
-	void CollectTriangles(SBVHnode* node, std::vector<CObject3D*>& list);
+public:
+  // --- OVERRIDDEN PUBLIC FUNCTIONS ---
 
-	CompactionCost TreeCompaction(SBVHnode* node);
-	// --------------------------------- ///
+  // Needs to be overridden so as to add the optimization step at the end
+  virtual void BuildUp(const CObjectList &objlist) override;
 
-   public:
-	// --- OVERRIDDEN PUBLIC FUNCTIONS ---
-
-	// Needs to be overridden so as to add the optimization step at the end
-	virtual void BuildUp(const CObjectList& objlist) override;
-
-	/**
-	 * @brief ID of the Insertion-Based BVH ASDS
-	 */
-	virtual EASDS_ID GetID() const override { return ID_BVHInsertionOpt; }
+  /**
+   * @brief ID of the Insertion-Based BVH ASDS
+   */
+  virtual EASDS_ID GetID() const override { return ID_BVHInsertionOpt; }
 };
 
 __END_GOLEM_HEADER
 
-#endif	// __CINSERTIONBVH_H__
+#endif  // __CINSERTIONBVH_H__

@@ -1,0 +1,29 @@
+---
+Checks: '-*,readability-identifier-naming'
+CheckOptions:
+  # 1a) Macros: UPPER_CASE
+  readability-identifier-naming.MacroDefinitionCase: UPPER_CASE
+
+  # 1b) Variables: lowerCamelCase
+  readability-identifier-naming.VariableCase: lowerCamelCase
+  
+  # 1b) Class Members: mPrefix + PascalCase (e.g. mFlag)
+  readability-identifier-naming.MemberCase: CamelCase
+  readability-identifier-naming.MemberPrefix: m
+  readability-identifier-naming.PublicMemberCase: lowerCamelCase # Exception for public members mentioned in reqs? Usually struct fields.
+
+  # 1c) Globals: gPrefix + PascalCase
+  readability-identifier-naming.GlobalVariableCase: CamelCase
+  readability-identifier-naming.GlobalVariablePrefix: g
+
+  # 1d) Functions: PascalCase (e.g. HitAtAll)
+  readability-identifier-naming.FunctionCase: CamelCase
+
+  # 1f) Types: PascalCase
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.TypedefCase: CamelCase
+
+  # 1f) Enum Constants: ePrefix (e.g. eShortReport)
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: e
