@@ -8,27 +8,29 @@
 // "Data structures for computer graphics", lectured by Vlastimil Havran,
 // at Czech Technical University in Prague. Any other usage and distribution
 // to any 3rd party, including its modified versions, requires written signed
-// permission from Vlastimil Havran (havran_AT_fel.cvut.cz), see file doc/Licence.txt
+// permission from Vlastimil Havran (havran_AT_fel.cvut.cz), see file
+// doc/Licence.txt
 //
 // Last editing by Vlastimil Havran, 2023
 
-// standard headers 
-#include <fstream>
+// standard headers
 #include <cstdio>
+#include <fstream>
 #include <glm/vec3.hpp>
 
 // nanoGOLEM headers
 #include "configg.h"
-#include "errorg.h"
 #include "environ.h"
+#include "errorg.h"
 
 __BEGIN_GOLEM_SOURCE
-
+long long gTraversalCounter = 0;
+long long gIntersectionCounter = 0;
 // constructor
 CEnvironment::CEnvironment()
 {
   // this is maximal nuber of options in the constructor
-#define MAX_OPTIONS   1200
+#define MAX_OPTIONS 1200
 
   // allocate data for environment
   AllocateData(MAX_OPTIONS);
@@ -51,9 +53,9 @@ CEnvironment::CEnvironment()
   // ---------------------------------------------------------------------
   // Scene parameters
   RegisterOption("Scene.backgroundColor", optVector, NULL,
-		 // sky blue is ("0.196078, 0.6, 0.8");
-		 // black color is ("0.0, 0.0, 0.0"); - conforms to VRML'97
-		 "0.0, 0.0, 0.0");
+                 // sky blue is ("0.196078, 0.6, 0.8");
+                 // black color is ("0.0, 0.0, 0.0"); - conforms to VRML'97
+                 "0.0, 0.0, 0.0");
   RegisterOption("Scene.envFileName", optString, "m", "ENV/stpeters.hdr");
   RegisterOption("Scene.twoSidedPlanars", optBool, NULL, "ON");
 
@@ -79,7 +81,7 @@ CEnvironment::CEnvironment()
   // ---------------------------------------------------------------------
   // Application settings:
 
-  // Which application should be run in the world  
+  // Which application should be run in the world
   RegisterOption("Application.type", optString, "a", "RT1");
   // Ray-tracing parameters of general ray tracing algorithm
   RegisterOption("SetRayTracing.depthLimit", optInt, "q", "4");
@@ -95,7 +97,7 @@ CEnvironment::CEnvironment()
   // ---------------------------------------------------------------------
   // BRDF settings:
 
-  // Which application should be run in the world  
+  // Which application should be run in the world
   RegisterOption("BRDF.type", optString, "b", "phong");
   RegisterOption("BRDF.Phong.kd", optFloat, NULL, "0.5");
   RegisterOption("BRDF.Phong.ks", optFloat, NULL, "0.5");
@@ -104,7 +106,7 @@ CEnvironment::CEnvironment()
   // ---------------------------------------------------------------------
   // Path(s) to be used when search the images on a file systems for reading
   // textures, etc.
-  char normaldir[4] = { '.', DIRCAT, ';', 0x00 };
+  char normaldir[4] = {'.', DIRCAT, ';', 0x00};
   RegisterOption("Image.filePath", optString, NULL, normaldir);
   // if to save the image into a file for image synthesis applications
   RegisterOption("Image.saveToFile", optBool, NULL, "ON");
@@ -119,9 +121,9 @@ CEnvironment::CEnvironment()
 
   // ---------------------------------------------------------------------
   // Insertion-based Optimization parameters (Michal Pavlíček, 11. 12. 2025)
-  RegisterOption("InsertionOptimization.optimize", optBool, NULL, "ON");
   RegisterOption("InsertionOptimization.costTraversal", optFloat, NULL, "3.0");
-  RegisterOption("InsertionOptimization.costIntersection", optFloat, NULL, "2.0");
+  RegisterOption("InsertionOptimization.costIntersection", optFloat, NULL,
+                 "2.0");
   RegisterOption("InsertionOptimization.kFactor", optFloat, NULL, "0.01");
   RegisterOption("InsertionOptimization.patienceTotal", optInt, NULL, "10");
   RegisterOption("InsertionOptimization.patienceRandom", optInt, NULL, "5");
@@ -139,18 +141,18 @@ CEnvironment::AllocateData(int maxOptions)
   params = NULL;
 
   numOptions = 0;
-  options = new char**[4];
+  options = new char **[4];
   optTypes = new EOptType[_maxOptions];
   if (options == NULL || optTypes == NULL) {
     FATAL << "Memory allocation failed.\n";
     FATAL_EXIT;
   }
-  options[0] = new char*[_maxOptions];
-  options[1] = new char*[_maxOptions];
-  options[2] = new char*[_maxOptions];
-  options[3] = new char*[_maxOptions];
-  if (options[0] == NULL || options[1] == NULL ||
-      options[2] == NULL || options[3] == NULL) {
+  options[0] = new char *[_maxOptions];
+  options[1] = new char *[_maxOptions];
+  options[2] = new char *[_maxOptions];
+  options[3] = new char *[_maxOptions];
+  if (options[0] == NULL || options[1] == NULL || options[2] == NULL ||
+      options[3] == NULL) {
     FATAL << "Memory allocation failed.\n";
     FATAL_EXIT;
   }
@@ -171,7 +173,7 @@ CEnvironment::GetParamNum(const int argc, const char *argv[])
 
   for (int i = 1; i < argc; i++) {
     if (argv[i][0] != '-')
-      numberOfParams++; // without - it should be scene filename 
+      numberOfParams++;  // without - it should be scene filename
   }
   return numberOfParams;
 }
@@ -184,29 +186,35 @@ CEnvironment::~CEnvironment()
   for (i = 0; i < numParams; i++) {
     for (j = 0; j < paramRows; j++)
       if (params[i][j] != NULL) {
-	delete[] params[i][j];
-	params[i][j] = 0;
+        delete[] params[i][j];
+        params[i][j] = 0;
       }
     if (params[i] != NULL) {
       delete[] params[i];
       params[i] = 0;
     }
   }
-  if (params != NULL) delete[] params;
+  if (params != NULL)
+    delete[] params;
   // delete the options structure
   for (i = 0; i < 4; i++) {
     for (j = 0; j < _maxOptions; j++)
-      if (options[i][j] != NULL) delete[] options[i][j];
-    if (options[i] != NULL) delete[] options[i];
+      if (options[i][j] != NULL)
+        delete[] options[i][j];
+    if (options[i] != NULL)
+      delete[] options[i];
   }
-  if (options != NULL) delete[] options;
-  if (optTypes != NULL)  delete[] optTypes;
-  if (optionalParams != NULL)  delete[] optionalParams;
+  if (options != NULL)
+    delete[] options;
+  if (optTypes != NULL)
+    delete[] optTypes;
+  if (optionalParams != NULL)
+    delete[] optionalParams;
 }
 
 bool
 CEnvironment::CheckForSwitch(const int argc, const char *argv[],
-			     const char swtch) const
+                             const char swtch) const
 {
   for (int i = 1; i < argc; i++)
     if ((argv[i][0] == '-') && (argv[i][1] == swtch))
@@ -216,15 +224,15 @@ CEnvironment::CheckForSwitch(const int argc, const char *argv[],
 
 bool
 CEnvironment::CheckForHelpSwitch(const int argc, const char *argv[],
-				 string &str) const
+                                 string &str) const
 {
   for (int i = 1; i < argc; i++)
     if ((argv[i][0] == '-') && (argv[i][1] == 'h')) {
       str.assign(&(argv[i][2]));
-      return true; // help switch found
+      return true;  // help switch found
     }
   str.assign("");
-  return false; // help switch not found
+  return false;  // help switch not found
 }
 
 bool
@@ -233,72 +241,66 @@ CEnvironment::CheckType(const char *value, const EOptType type) const
   char *s, *t, *u;
 
   switch (type) {
-  case optInt: {
-    strtol(value, &t, 10);
-    if (value + strlen(value) != t)
-      return false;
-    else
-      return true;
-  }
-  case optFloat: {
-    strtod(value, &t);
-    if (value + strlen(value) != t)
-      return false;
-    else
-      return true;
-  }
-  case optBool: {
-    if (!strcmp(value, "true") ||
-	!strcmp(value, "false") ||
-	!strcmp(value, "YES") ||
-	!strcmp(value, "NO") ||
-	!strcmp(value, "+") ||
-	!strcmp(value, "-") ||
-	!strcmp(value, "ON") ||
-	!strcmp(value, "OFF"))
-      return true;
-    return false;
-  }
-  case optVector: {
-    strtod(value, &s);
-    if (*s == ' ' || *s == '\t') {
-      while (*s == ' ' || *s == '\t')
-	s++;
-      if (*s != ',')
-	s--;
+    case optInt: {
+      strtol(value, &t, 10);
+      if (value + strlen(value) != t)
+        return false;
+      else
+        return true;
     }
-    if ((*s != ',' && *s != ' ' && *s != '\t') || value == s)
-      return false;
-    t = s;
-    strtod(s + 1, &u);
-    if (*u == ' ' || *u == '\t') {
-      while (*u == ' ' || *u == '\t')
-	u++;
-      if (*u != ',')
-	u--;
+    case optFloat: {
+      strtod(value, &t);
+      if (value + strlen(value) != t)
+        return false;
+      else
+        return true;
     }
-    if ((*u != ',' && *s != ' ' && *s != '\t') || t == u)
+    case optBool: {
+      if (!strcmp(value, "true") || !strcmp(value, "false") ||
+          !strcmp(value, "YES") || !strcmp(value, "NO") ||
+          !strcmp(value, "+") || !strcmp(value, "-") || !strcmp(value, "ON") ||
+          !strcmp(value, "OFF"))
+        return true;
       return false;
-    t = u;
-    strtod(u + 1, &s);
-    if (t == s || value + strlen(value) != s)
-      return false;
-    return true;
-  }
-  case optString: {
-    return true;
-  }
-  default: {
-    FATAL << "Internal error: Unknown type of option.\n" << flush;
-    FATAL_ABORT;
-  }
+    }
+    case optVector: {
+      strtod(value, &s);
+      if (*s == ' ' || *s == '\t') {
+        while (*s == ' ' || *s == '\t') s++;
+        if (*s != ',')
+          s--;
+      }
+      if ((*s != ',' && *s != ' ' && *s != '\t') || value == s)
+        return false;
+      t = s;
+      strtod(s + 1, &u);
+      if (*u == ' ' || *u == '\t') {
+        while (*u == ' ' || *u == '\t') u++;
+        if (*u != ',')
+          u--;
+      }
+      if ((*u != ',' && *s != ' ' && *s != '\t') || t == u)
+        return false;
+      t = u;
+      strtod(u + 1, &s);
+      if (t == s || value + strlen(value) != s)
+        return false;
+      return true;
+    }
+    case optString: {
+      return true;
+    }
+    default: {
+      FATAL << "Internal error: Unknown type of option.\n" << flush;
+      FATAL_ABORT;
+    }
   }
   return false;
 }
 
 void
 CEnvironment::ReadCmdlineParams(const int argc, const char *argv[],
-				const char *optParams)
+                                const char *optParams)
 {
   int i;
 
@@ -319,8 +321,7 @@ CEnvironment::ReadCmdlineParams(const int argc, const char *argv[],
   params = new char **[numParams];
   for (i = 0; i < numParams; i++) {
     params[i] = new char *[paramRows];
-    for (int j = 0; j < paramRows; j++)
-      params[i][j] = NULL;
+    for (int j = 0; j < paramRows; j++) params[i][j] = NULL;
   }
   // Now read all non-optional and optional parameters into the table
   curRow = -1;
@@ -335,23 +336,23 @@ CEnvironment::ReadCmdlineParams(const int argc, const char *argv[],
       // option encountered
       char *t = strchr(optionalParams, argv[i][1]);
       if (t != NULL) {
-	// this option is optional parameter
-	int index = static_cast<int>(t - optionalParams + 1);
-	if (curRow < 0) {
-	  // it's a global parameter
-	  for (int j = 0; j < paramRows; j++) {
-	    params[index][j] = new char[strlen(argv[i] + 2) + 1];
-	    strcpy(params[index][j], argv[i] + 2);
-	  }
-	}
-	else {
-	  // it's a scene parameter
-	  if (params[index][curRow] != NULL) {
-	    delete[] params[index][curRow];
-	  }
-	  params[index][curRow] = new char[strlen(argv[i] + 2) + 1];
-	  strcpy(params[index][curRow], argv[i] + 2);
-	}
+        // this option is optional parameter
+        int index = static_cast<int>(t - optionalParams + 1);
+        if (curRow < 0) {
+          // it's a global parameter
+          for (int j = 0; j < paramRows; j++) {
+            params[index][j] = new char[strlen(argv[i] + 2) + 1];
+            strcpy(params[index][j], argv[i] + 2);
+          }
+        }
+        else {
+          // it's a scene parameter
+          if (params[index][curRow] != NULL) {
+            delete[] params[index][curRow];
+          }
+          params[index][curRow] = new char[strlen(argv[i] + 2) + 1];
+          strcpy(params[index][curRow], argv[i] + 2);
+        }
       }
     }
   }
@@ -381,7 +382,7 @@ CEnvironment::GetParam(const char name, const int index, string &value) const
 
 void
 CEnvironment::RegisterOption(const char *name, const EOptType type,
-			     const char *abbrev, const char *defValue)
+                             const char *abbrev, const char *defValue)
 {
   int i;
 
@@ -394,14 +395,14 @@ CEnvironment::RegisterOption(const char *name, const EOptType type,
   // make sure we have enough room in memory
   if (numOptions >= _maxOptions) {
     FATAL << " too many options. Try enlarge the MAX_OPTIONS "
-	  << "definition in file " << __FILE__ << ".\n";
+          << "definition in file " << __FILE__ << ".\n";
     FATAL_EXIT;
   }
   // make sure the abbreviation doesn't start with 'D'.
   // 'D' is reserved for variables definitions.
   if (abbrev != NULL && (abbrev[0] == 'D')) {
     FATAL << "Internal error: reserved switch " << abbrev
-	  << " used as an abbreviation.\n";
+          << " used as an abbreviation.\n";
     FATAL_EXIT;
   }
   // new option
@@ -431,7 +432,7 @@ CEnvironment::RegisterOption(const char *name, const EOptType type,
     strcpy(options[3][numOptions], defValue);
     if (!CheckType(defValue, type)) {
       FATAL << "Internal error: Inconsistent type and default value in option "
-	    << name << ".\n";
+            << name << ".\n";
       FATAL_EXIT;
     }
   }
@@ -461,8 +462,7 @@ CEnvironment::OptionPresent(const char *name) const
 }
 
 bool
-CEnvironment::GetInt(const char *name, int &value,
-		     const bool isFatal) const
+CEnvironment::GetInt(const char *name, int &value, const bool isFatal) const
 {
   bool found = false;
   int i;
@@ -475,12 +475,11 @@ CEnvironment::GetInt(const char *name, int &value,
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_ABORT;
   }
-  if ((options[1][i] == NULL) &&
-      (options[3][i] == NULL)) {
+  if ((options[1][i] == NULL) && (options[3][i] == NULL)) {
     // this option was not initialised to some value
     if (isFatal) {
       FATAL << "Error: Required option " << name << " not found.\n" << flush;
@@ -505,7 +504,7 @@ CEnvironment::GetInt(const char *name, int &value,
 
 bool
 CEnvironment::GetFloat(const char *name, double &value,
-		       const bool isFatal) const
+                       const bool isFatal) const
 {
   bool found = false;
   int i;
@@ -518,12 +517,11 @@ CEnvironment::GetFloat(const char *name, double &value,
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
-  if ((options[1][i] == NULL) &&
-      (options[3][i] == NULL)) {
+  if ((options[1][i] == NULL) && (options[3][i] == NULL)) {
     // this option was not initialised to some value
     if (isFatal) {
       FATAL << "Error: Required option " << name << " not found.\n" << flush;
@@ -547,8 +545,7 @@ CEnvironment::GetFloat(const char *name, double &value,
 }
 
 bool
-CEnvironment::GetBool(const char *name, bool &value,
-		      const bool isFatal) const
+CEnvironment::GetBool(const char *name, bool &value, const bool isFatal) const
 {
   bool found = false;
   int i;
@@ -561,12 +558,11 @@ CEnvironment::GetBool(const char *name, bool &value,
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
-  if ((options[1][i] == NULL) &&
-      (options[3][i] == NULL)) {
+  if ((options[1][i] == NULL) && (options[3][i] == NULL)) {
     // this option was not initialised to some value
     if (isFatal) {
       FATAL << "Error: Required option " << name << " not found.\n" << flush;
@@ -581,18 +577,14 @@ CEnvironment::GetBool(const char *name, bool &value,
   value = false;
   if (options[1][i] == NULL) {
     // option was not read, so use the default
-    if (!strcmp(options[3][i], "true") ||
-	!strcmp(options[3][i], "YES") ||
-	!strcmp(options[3][i], "+") ||
-	!strcmp(options[3][i], "ON"))
+    if (!strcmp(options[3][i], "true") || !strcmp(options[3][i], "YES") ||
+        !strcmp(options[3][i], "+") || !strcmp(options[3][i], "ON"))
       value = true;
   }
   else {
     // option was explicitly specified
-    if (!strcmp(options[1][i], "true") ||
-	!strcmp(options[1][i], "YES") ||
-	!strcmp(options[1][i], "+") ||
-	!strcmp(options[1][i], "ON"))
+    if (!strcmp(options[1][i], "true") || !strcmp(options[1][i], "YES") ||
+        !strcmp(options[1][i], "+") || !strcmp(options[1][i], "ON"))
       value = true;
   }
   return true;
@@ -600,7 +592,7 @@ CEnvironment::GetBool(const char *name, bool &value,
 
 bool
 CEnvironment::GetVector(const char *name, float &x, float &y, float &z,
-			const bool isFatal) const
+                        const bool isFatal) const
 {
   bool found = false;
   int i;
@@ -613,8 +605,8 @@ CEnvironment::GetVector(const char *name, float &x, float &y, float &z,
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
   if (options[1][i] == NULL && options[3][i] == NULL) {
@@ -650,7 +642,7 @@ CEnvironment::GetVector(const char *name, float &x, float &y, float &z,
 
 bool
 CEnvironment::GetString(const char *name, string &value,
-			const bool isFatal) const
+                        const bool isFatal) const
 {
   bool found = false;
   int i;
@@ -663,8 +655,8 @@ CEnvironment::GetString(const char *name, string &value,
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
   if (options[1][i] == NULL && options[3][i] == NULL) {
@@ -690,7 +682,6 @@ CEnvironment::GetString(const char *name, string &value,
   return true;
 }
 
-
 void
 CEnvironment::SetInt(const char *name, const int value)
 {
@@ -705,18 +696,19 @@ CEnvironment::SetInt(const char *name, const int value)
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
   if (optTypes[i] == optInt) {
-    delete[]options[1][i];
+    delete[] options[1][i];
     options[1][i] = new char[16];
     sprintf(options[1][i], "%.15d", value);
   }
   else {
     FATAL << "Internal error: Trying to set non-integer option " << name
-	  << " to integral value.\n" << flush;
+          << " to integral value.\n"
+          << flush;
     FATAL_EXIT;
   }
 }
@@ -735,18 +727,19 @@ CEnvironment::SetFloat(const char *name, const float value)
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
   if (optTypes[i] == optFloat) {
-    delete[]options[1][i];
+    delete[] options[1][i];
     options[1][i] = new char[25];
     sprintf(options[1][i], "%.15e", value);
   }
   else {
     FATAL << "Internal error: Trying to set non-float option " << name
-	  << " to float value.\n" << flush;
+          << " to float value.\n"
+          << flush;
     FATAL_EXIT;
   }
 }
@@ -765,12 +758,12 @@ CEnvironment::SetBool(const char *name, const bool value)
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
   if (optTypes[i] == optBool) {
-    delete[]options[1][i];
+    delete[] options[1][i];
     options[1][i] = new char[6];
     if (value)
       sprintf(options[1][i], "true");
@@ -779,14 +772,15 @@ CEnvironment::SetBool(const char *name, const bool value)
   }
   else {
     FATAL << "Internal error: Trying to set non-bool option " << name
-	  << " to boolean value.\n" << flush;
+          << " to boolean value.\n"
+          << flush;
     FATAL_EXIT;
   }
 }
 
 void
-CEnvironment::SetVector(const char *name,
-			const float x, const float y, const float z)
+CEnvironment::SetVector(const char *name, const float x, const float y,
+                        const float z)
 {
   bool found = false;
   int i;
@@ -799,18 +793,19 @@ CEnvironment::SetVector(const char *name,
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
   if (optTypes[i] == optVector) {
-    delete[]options[1][i];
+    delete[] options[1][i];
     options[1][i] = new char[200];
     sprintf(options[1][i], "%.15e,%.15e,%.15e", x, y, z);
   }
   else {
     FATAL << "Internal error: Trying to set non-vector option " << name
-	  << " to vector value.\n" << flush;
+          << " to vector value.\n"
+          << flush;
     FATAL_EXIT;
   }
 }
@@ -835,18 +830,19 @@ CEnvironment::SetString(const char *name, const char *value)
     }
   if (!found) {
     // no registration found
-    FATAL << "Internal error: Required option " << name
-	  << " not registered.\n" << flush;
+    FATAL << "Internal error: Required option " << name << " not registered.\n"
+          << flush;
     FATAL_EXIT;
   }
   if (optTypes[i] == optString) {
-    delete[]options[1][i];
+    delete[] options[1][i];
     options[1][i] = new char[strlen(value) + 1];
     strcpy(options[1][i], value);
   }
   else {
     FATAL << "Internal error: Trying to set non-string option " << name
-	  << " to string value.\n" << flush;
+          << " to string value.\n"
+          << flush;
     FATAL_EXIT;
   }
 }
@@ -870,62 +866,63 @@ CEnvironment::ParseCmdline(const int argc, const char *argv[], const int index)
     // if we are in the scope of the current parameter, parse it
     if (curIndex == -1 || curIndex == index) {
       if (argv[i][1] == 'D') {
-	// it's a full name definition
-	bool found = false;
-	int j;
+        // it's a full name definition
+        bool found = false;
+        int j;
 
-	const char *t = strchr(argv[i] + 2, '=');
-	if (t == NULL) {
-	  FATAL << "Error: Missing '=' in option. "
-		<< "Syntax is -D<name>=<value>.\n" << flush;
-	  FATAL_EXIT;
-	}
-	for (j = 0; j < numOptions; j++)
-	  if (!strncmp(options[0][j], argv[i] + 2, t - argv[i] - 2) &&
-	      (unsigned)(t - argv[i] - 2) == strlen(options[0][j])) {
-	    found = true;
-	    break;
-	  }
-	if (!found) {
-	  FATAL << "Error: Invalid option " << argv[i] << ".\n" << flush;
-	  FATAL_EXIT;
-	}
-	if (!CheckType(t + 1, optTypes[j])) {
-	  FATAL << "Error: invalid type of value " << t + 1 << " in option "
-		<< options[0][j] << ".\n";
-	  FATAL_EXIT;
-	}
-	if (options[1][j] != NULL)
-	  delete[] options[1][j];
-	options[1][j] = new char[strlen(t + 1) + 1];
-	strcpy(options[1][j], t + 1);
+        const char *t = strchr(argv[i] + 2, '=');
+        if (t == NULL) {
+          FATAL << "Error: Missing '=' in option. "
+                << "Syntax is -D<name>=<value>.\n"
+                << flush;
+          FATAL_EXIT;
+        }
+        for (j = 0; j < numOptions; j++)
+          if (!strncmp(options[0][j], argv[i] + 2, t - argv[i] - 2) &&
+              (unsigned)(t - argv[i] - 2) == strlen(options[0][j])) {
+            found = true;
+            break;
+          }
+        if (!found) {
+          FATAL << "Error: Invalid option " << argv[i] << ".\n" << flush;
+          FATAL_EXIT;
+        }
+        if (!CheckType(t + 1, optTypes[j])) {
+          FATAL << "Error: invalid type of value " << t + 1 << " in option "
+                << options[0][j] << ".\n";
+          FATAL_EXIT;
+        }
+        if (options[1][j] != NULL)
+          delete[] options[1][j];
+        options[1][j] = new char[strlen(t + 1) + 1];
+        strcpy(options[1][j], t + 1);
       }
       else {
-	// it's an abbreviation
-	bool found = false;
-	int j;
+        // it's an abbreviation
+        bool found = false;
+        int j;
 
-	for (j = 0; j < numOptions; j++)
-	  if (options[2][j] != NULL &&
-	      !strncmp(options[2][j], argv[i] + 1, strlen(options[2][j]))) {
-	    found = true;
-	    break;
-	  }
-	if (!found) {
-	  FATAL << "Error: Invalid option " << argv[i] << ".\n" << flush;
-	  FATAL_EXIT;
-	}
-	if (!CheckType(argv[i] + 1 + strlen(options[2][j]), optTypes[j])) {
-	  FATAL << "Error: invalid type of value "
-		<< argv[i] + 1 + strlen(options[2][j]) << "in option "
-		<< options[0][j] << ".\n";
-	  FATAL_EXIT;
-	}
-	if (options[1][j] != NULL)
-	  delete[] options[1][j];
-	options[1][j] = new char[strlen(argv[i] + 1 + strlen(options[2][j]))
-				 + 1];
-	strcpy(options[1][j], argv[i] + 1 + strlen(options[2][j]));
+        for (j = 0; j < numOptions; j++)
+          if (options[2][j] != NULL &&
+              !strncmp(options[2][j], argv[i] + 1, strlen(options[2][j]))) {
+            found = true;
+            break;
+          }
+        if (!found) {
+          FATAL << "Error: Invalid option " << argv[i] << ".\n" << flush;
+          FATAL_EXIT;
+        }
+        if (!CheckType(argv[i] + 1 + strlen(options[2][j]), optTypes[j])) {
+          FATAL << "Error: invalid type of value "
+                << argv[i] + 1 + strlen(options[2][j]) << "in option "
+                << options[0][j] << ".\n";
+          FATAL_EXIT;
+        }
+        if (options[1][j] != NULL)
+          delete[] options[1][j];
+        options[1][j] =
+            new char[strlen(argv[i] + 1 + strlen(options[2][j])) + 1];
+        strcpy(options[1][j], argv[i] + 1 + strlen(options[2][j]));
       }
     }
   }
@@ -935,15 +932,15 @@ CEnvironment::ParseCmdline(const int argc, const char *argv[], const int index)
   for (int j = 0; j < numOptions; j++) {
     for (int i = 0; i < 4; i++) {
       if (options[i][j] != NULL)
-	DEBUGW << options[i][j];
+        DEBUGW << options[i][j];
       else
-	DEBUGW << "NULL";
+        DEBUGW << "NULL";
       DEBUGW << "\t";
     }
     DEBUGW << optTypes[j] << "\n";
   }
   DEBUGW << "Options done." << endl;
-#endif // _DEBUG_PARAMS
+#endif  // _DEBUG_PARAMS
 }
 
 void
@@ -964,19 +961,15 @@ CEnvironment::ParseString(char *buffer, char *string) const
   char *t = string + strlen(string);
 
   // skip leading whitespaces
-  while (*s == ' ' || *s == '\t')
-    s++;
+  while (*s == ' ' || *s == '\t') s++;
   if (*s == '\0')
     return NULL;
-  while ((*s >= 'a' && *s <= 'z') ||
-	 (*s >= 'A' && *s <= 'Z') ||
-	 (*s >= '0' && *s <= '9') ||
-	 *s == '_')
+  while ((*s >= 'a' && *s <= 'z') || (*s >= 'A' && *s <= 'Z') ||
+         (*s >= '0' && *s <= '9') || *s == '_')
     *t++ = *s++;
   *t = '\0';
   // skip trailing whitespaces
-  while (*s == ' ' || *s == '\t')
-    s++;
+  while (*s == ' ' || *s == '\t') s++;
   return s;
 }
 
@@ -993,7 +986,7 @@ CEnvironment::ReadEnvFile(const char *envFilename)
   // some error had occured
   if (envStream.fail()) {
     FATAL << " can't open file " << envFilename << " for reading (err. "
-	  << envStream.rdstate() << ").\n";
+          << envStream.rdstate() << ").\n";
     return false;
   }
 
@@ -1003,7 +996,8 @@ CEnvironment::ReadEnvFile(const char *envFilename)
   for (;;) {
     // read in one line
     envStream.getline(buff, 255);
-    if (!envStream) break;
+    if (!envStream)
+      break;
     line++;
     // get rid of comments
     s = strchr(buff, '#');
@@ -1016,194 +1010,188 @@ CEnvironment::ReadEnvFile(const char *envFilename)
     while (s != NULL) {
       // it's a group name - make the full name
       if (*s == '{') {
-	strcat(name, ".");
-	s++;
-	s = ParseString(s, name);
-	continue;
+        strcat(name, ".");
+        s++;
+        s = ParseString(s, name);
+        continue;
       }
       // end of group
       if (*s == '}') {
-	if (strlen(name) == 0) {
-	  FATAL << " unpaired } in " << envFilename << " (line "
-		<< line << ").\n";
-	  envStream.close();
-	  return false;
-	}
-	name[strlen(name) - 1] = '\0';
-	t = strrchr(name, '.');
-	if (t == NULL)
-	  name[0] = '\0';
-	else
-	  *(t + 1) = '\0';
-	s++;
-	s = ParseString(s, name);
-	continue;
+        if (strlen(name) == 0) {
+          FATAL << " unpaired } in " << envFilename << " (line " << line
+                << ").\n";
+          envStream.close();
+          return false;
+        }
+        name[strlen(name) - 1] = '\0';
+        t = strrchr(name, '.');
+        if (t == NULL)
+          name[0] = '\0';
+        else
+          *(t + 1) = '\0';
+        s++;
+        s = ParseString(s, name);
+        continue;
       }
       // find variable name in the table
       found = false;
       for (i = 0; i < numOptions; i++) {
-	if (!strcmp(name, options[0][i])) {
-	  found = true;
-	  break;
-	}
+        if (!strcmp(name, options[0][i])) {
+          found = true;
+          break;
+        }
       }
       if (!found) {
-	FATAL << " unknown option " << name << " in environment file "
-	      << envFilename << " (line " << line << ").\n";
+        FATAL << " unknown option " << name << " in environment file "
+              << envFilename << " (line " << line << ").\n";
 
-	const char *l = strrchr(name, '.');
-	int len = static_cast<int>((l == 0) ? strlen(name) : l - name);
-	int found = 0;
-	for (i = 0; i < numOptions; i++) {
-	  if (strncmp(name, options[0][i], len) == 0) {
-	    if (found == 0)
-	      STATUS << "Similar registered options are:\n";
-	    STATUS << options[0][i] << std::endl;
-	    found++;
-	  }
-	}
-	if (found == 0)
-	  STATUS << "No similar registered options found.\n";
+        const char *l = strrchr(name, '.');
+        int len = static_cast<int>((l == 0) ? strlen(name) : l - name);
+        int found = 0;
+        for (i = 0; i < numOptions; i++) {
+          if (strncmp(name, options[0][i], len) == 0) {
+            if (found == 0)
+              STATUS << "Similar registered options are:\n";
+            STATUS << options[0][i] << std::endl;
+            found++;
+          }
+        }
+        if (found == 0)
+          STATUS << "No similar registered options found.\n";
 
-	envStream.close();
-	return false;
+        envStream.close();
+        return false;
       }
       switch (optTypes[i]) {
-      case optInt: {
-	//long int ret =
-	strtol(s, &t, 10);
-	if (t == s || (*t != ' ' && *t != '\t' &&
-		       *t != '\0' && *t != '}')) {
-	  FATAL << " mismatch in int variable " << name << " in "
-		<< "environment file " << envFilename << " (line "
-		<< line << ").\n";
-	  envStream.close();
-	  return false;
-	}
-	if (options[1][i] != NULL)
-	  delete[] options[1][i];
-	options[1][i] = new char[t - s + 1];
-	strncpy(options[1][i], s, t - s);
-	options[1][i][t - s] = '\0';
-	s = t;
-	break;
-      }
-      case optFloat: {
-	strtod(s, &t);
-	if (t == s || (*t != ' ' && *t != '\t' &&
-		       *t != '\0' && *t != '}')) {
-	  FATAL << " mismatch in float variable " << name << " in "
-		<< "environment file " << envFilename << " (line "
-		<< line << ").\n";
-	  envStream.close();
-	  return false;
-	}
-	if (options[1][i] != NULL)
-	  delete[] options[1][i];
-	options[1][i] = new char[t - s + 1];
-	strncpy(options[1][i], s, t - s);
-	options[1][i][t - s] = '\0';
-	s = t;
-	break;
-      }
-      case optBool: {
-	t = s;
-	while ((*t >= 'a' && *t <= 'z') ||
-	       (*t >= 'A' && *t <= 'Z') ||
-	       *t == '+' || *t == '-')
-	  t++;
-	if (((!strncmp(s, "true", t - s) && t - s == 4) ||
-	     (!strncmp(s, "false", t - s) && t - s == 5) ||
-	     (!strncmp(s, "YES", t - s) && t - s == 3) ||
-	     (!strncmp(s, "NO", t - s) && t - s == 2) ||
-	     (!strncmp(s, "ON", t - s) && t - s == 2) ||
-	     (!strncmp(s, "OFF", t - s) && t - s == 3) ||
-	     (t - s == 1 && (*s == '+' || *s == '-'))) &&
-	    (*t == ' ' || *t == '\t' || *t == '\0' || *t == '}')) {
-	  if (options[1][i] != NULL)
-	    delete[] options[1][i];
-	  options[1][i] = new char[t - s + 1];
-	  strncpy(options[1][i], s, t - s);
-	  options[1][i][t - s] = '\0';
-	  s = t;
-	}
-	else {
-	  FATAL << " mismatch in bool variable " << name << " in "
-		<< "environment file " << envFilename << " (line "
-		<< line << ").\n";
-	  envStream.close();
-	  return false;
-	}
-	break;
-      }
-      case optVector: {
-	strtod(s, &t);
-	if (*t == ' ' || *t == '\t') {
-	  while (*t == ' ' || *t == '\t')
-	    t++;
-	  if (*t != ',')
-	    t--;
-	}
-	if (t == s || (*t != ' ' && *t != '\t' && *t != ',')) {
-	  FATAL << " mismatch in vector variable " << name << " in "
-		<< "environment file " << envFilename << " (line "
-		<< line << ").\n";
-	  envStream.close();
-	  return false;
-	}
-	char *u;
-	strtod(t, &u);
-	t = u;
-	if (*t == ' ' || *t == '\t') {
-	  while (*t == ' ' || *t == '\t')
-	    t++;
-	  if (*t != ',')
-	    t--;
-	}
-	if (t == s || (*t != ' ' && *t != '\t' && *t != ',')) {
-	  FATAL << " mismatch in vector variable " << name << " in "
-		<< "environment file " << envFilename << " (line "
-		<< line << ").\n";
-	  envStream.close();
-	  return false;
-	}
-	strtod(t, &u);
-	t = u;
-	if (t == s || (*t != ' ' && *t != '\t' &&
-		       *t != '\0' && *t != '}')) {
-	  FATAL << " mismatch in vector variable " << name << " in "
-		<< "environment file " << envFilename << " (line "
-		<< line << ").\n";
-	  envStream.close();
-	  return false;
-	}
-	if (options[1][i] != NULL)
-	  delete[] options[1][i];
-	options[1][i] = new char[t - s + 1];
-	strncpy(options[1][i], s, t - s);
-	options[1][i][t - s] = '\0';
-	s = t;
-	break;
-      }
-      case optString: {
-	if (options[1][i] != NULL)
-	  delete[] options[1][i];
-	options[1][i] = new char[strlen(s) + 1];
-	strcpy(options[1][i], s);
-	s += strlen(s);
-	break;
-      }
-      default: {
-	FATAL << "Internal error: Unknown type of option.\n" << flush;
-	FATAL_EXIT;
-      }
+        case optInt: {
+          // long int ret =
+          strtol(s, &t, 10);
+          if (t == s || (*t != ' ' && *t != '\t' && *t != '\0' && *t != '}')) {
+            FATAL << " mismatch in int variable " << name << " in "
+                  << "environment file " << envFilename << " (line " << line
+                  << ").\n";
+            envStream.close();
+            return false;
+          }
+          if (options[1][i] != NULL)
+            delete[] options[1][i];
+          options[1][i] = new char[t - s + 1];
+          strncpy(options[1][i], s, t - s);
+          options[1][i][t - s] = '\0';
+          s = t;
+          break;
+        }
+        case optFloat: {
+          strtod(s, &t);
+          if (t == s || (*t != ' ' && *t != '\t' && *t != '\0' && *t != '}')) {
+            FATAL << " mismatch in float variable " << name << " in "
+                  << "environment file " << envFilename << " (line " << line
+                  << ").\n";
+            envStream.close();
+            return false;
+          }
+          if (options[1][i] != NULL)
+            delete[] options[1][i];
+          options[1][i] = new char[t - s + 1];
+          strncpy(options[1][i], s, t - s);
+          options[1][i][t - s] = '\0';
+          s = t;
+          break;
+        }
+        case optBool: {
+          t = s;
+          while ((*t >= 'a' && *t <= 'z') || (*t >= 'A' && *t <= 'Z') ||
+                 *t == '+' || *t == '-')
+            t++;
+          if (((!strncmp(s, "true", t - s) && t - s == 4) ||
+               (!strncmp(s, "false", t - s) && t - s == 5) ||
+               (!strncmp(s, "YES", t - s) && t - s == 3) ||
+               (!strncmp(s, "NO", t - s) && t - s == 2) ||
+               (!strncmp(s, "ON", t - s) && t - s == 2) ||
+               (!strncmp(s, "OFF", t - s) && t - s == 3) ||
+               (t - s == 1 && (*s == '+' || *s == '-'))) &&
+              (*t == ' ' || *t == '\t' || *t == '\0' || *t == '}')) {
+            if (options[1][i] != NULL)
+              delete[] options[1][i];
+            options[1][i] = new char[t - s + 1];
+            strncpy(options[1][i], s, t - s);
+            options[1][i][t - s] = '\0';
+            s = t;
+          }
+          else {
+            FATAL << " mismatch in bool variable " << name << " in "
+                  << "environment file " << envFilename << " (line " << line
+                  << ").\n";
+            envStream.close();
+            return false;
+          }
+          break;
+        }
+        case optVector: {
+          strtod(s, &t);
+          if (*t == ' ' || *t == '\t') {
+            while (*t == ' ' || *t == '\t') t++;
+            if (*t != ',')
+              t--;
+          }
+          if (t == s || (*t != ' ' && *t != '\t' && *t != ',')) {
+            FATAL << " mismatch in vector variable " << name << " in "
+                  << "environment file " << envFilename << " (line " << line
+                  << ").\n";
+            envStream.close();
+            return false;
+          }
+          char *u;
+          strtod(t, &u);
+          t = u;
+          if (*t == ' ' || *t == '\t') {
+            while (*t == ' ' || *t == '\t') t++;
+            if (*t != ',')
+              t--;
+          }
+          if (t == s || (*t != ' ' && *t != '\t' && *t != ',')) {
+            FATAL << " mismatch in vector variable " << name << " in "
+                  << "environment file " << envFilename << " (line " << line
+                  << ").\n";
+            envStream.close();
+            return false;
+          }
+          strtod(t, &u);
+          t = u;
+          if (t == s || (*t != ' ' && *t != '\t' && *t != '\0' && *t != '}')) {
+            FATAL << " mismatch in vector variable " << name << " in "
+                  << "environment file " << envFilename << " (line " << line
+                  << ").\n";
+            envStream.close();
+            return false;
+          }
+          if (options[1][i] != NULL)
+            delete[] options[1][i];
+          options[1][i] = new char[t - s + 1];
+          strncpy(options[1][i], s, t - s);
+          options[1][i][t - s] = '\0';
+          s = t;
+          break;
+        }
+        case optString: {
+          if (options[1][i] != NULL)
+            delete[] options[1][i];
+          options[1][i] = new char[strlen(s) + 1];
+          strcpy(options[1][i], s);
+          s += strlen(s);
+          break;
+        }
+        default: {
+          FATAL << "Internal error: Unknown type of option.\n" << flush;
+          FATAL_EXIT;
+        }
       }
       // prepare the variable name for next pass
       t = strrchr(name, '.');
       if (t == NULL)
-	name[0] = '\0';
+        name[0] = '\0';
       else
-	*(t + 1) = '\0';
+        *(t + 1) = '\0';
       // get next identifier
       s = ParseString(s, name);
     }
@@ -1217,7 +1205,7 @@ CEnvironment::PrintUsage(const char *hlpstring) const
 {
   BANNER << "\nnanoGOLEM usage:\n";
   BANNER << "> golem [global-options] SceneFile [options] [SceneFile"
-	 << "[options]] ...\n\n";
+         << "[options]] ...\n\n";
   BANNER << ", where options are as follows:\n";
   BANNER << "\t-h\t\tThis basic help screen\n";
   BANNER << "\t-h<+>\t\tHelpSetting: describe all the parameters possible.\n";
@@ -1244,7 +1232,7 @@ CEnvironment::PrintUsage(const char *hlpstring) const
   BANNER << "\n";
 
   BANNER << "\t-D<name>=<val>\tSet environment variable name 'name' to "
-	 << "value 'val'.\n";
+         << "value 'val'.\n";
   BANNER << "\n";
 
   string helpstring(hlpstring);
@@ -1255,10 +1243,9 @@ CEnvironment::PrintUsage(const char *hlpstring) const
     // delete the options structure
     for (int j = 0; j < MAX_OPTIONS; j++)
       if (options[0][j] != NULL)
-	BANNER << "\t" << options[0][j] << "\n";
+        BANNER << "\t" << options[0][j] << "\n";
     BANNER << flush;
   }
 }
 
 __END_GOLEM_SOURCE
-

@@ -52,6 +52,7 @@ protected:
   float evalValueVIS;
   // For the whole image
   SVAR statsAVG;
+  SVAR statsAVG_IT;
   
   /// Save HDR image without tonemapping.
   bool SaveImage(bool hdrFlag);

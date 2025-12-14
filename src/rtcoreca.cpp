@@ -200,6 +200,7 @@ CRT_CoreWithCamera_App::RunCommonCompute()
   if (dotCounterMethod == 2)
     dotCount = new CPercentagePrintCounter(cntMaxPixels, cntDots, cout);
   statsAVG.Reset();
+  statsAVG_IT.Reset();
 
   //xmin = 498;			// debugging
   //xmax = 500;
@@ -223,6 +224,8 @@ CRT_CoreWithCamera_App::RunCommonCompute()
 	raydir.y = eps;
       if (fabs(raydir.z) < eps)
 	raydir.z = eps;
+  gTraversalCounter = 0;
+  gIntersectionCounter = 0;
       ray.Init(_camera.loc, raydir);
       hinfo.SetForFindNearest(ray);
       bool hit = false;
@@ -240,7 +243,11 @@ CRT_CoreWithCamera_App::RunCommonCompute()
 	_imageVis->SetRGB_XY(x, y, 0, 0, 0);
 	if (hit) {
 	  // Statistics only for non-backround pixels
+    evalValueVIS = (float)gTraversalCounter;
 	  statsAVG.Update(evalValueVIS);
+
+    evalValueVIS = (float)gIntersectionCounter;
+	  statsAVG_IT.Update(evalValueVIS);
 	  // Remap value to pseudocolor
 	  int alg = 6; // rainbow mapping
 	  CColor color;
@@ -259,10 +266,12 @@ CRT_CoreWithCamera_App::RunCommonCompute()
 
   _timer.Stop();
   STATUS << "#--------------------------------------------------------------\n";
-  STATUS << "#RaytraceTime " << _timer.RealTime() << endl;
+  STATUS << "#RaytraceTime " << std::fixed << _timer.RealTime() << endl;
   STATUS << "PrimHits= " << primHit << " primMis= " << primMiss
 	 << " primTotal= " << primHit + primMiss << endl;
-  STATUS << "statsAVG.mean= " << statsAVG.mean << " statsAVG.var= " << statsAVG.Evaluate() << endl;
+  STATUS << "N_TR= "  << statsAVG.mean << " statsAVG.var= " << statsAVG.Evaluate() << endl;
+  STATUS << "N_IT= " << statsAVG_IT.mean << " statsAVG.var= " << statsAVG_IT.Evaluate() << endl;
+  cout << std::defaultfloat;
 
   return false; // OK
 }

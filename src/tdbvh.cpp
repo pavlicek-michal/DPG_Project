@@ -12,6 +12,7 @@
 // Last editing by Vlastimil Havran, November 2024
 
 #include <glm/vec3.hpp>
+#include <iomanip>
 
 // nanoGOLEM headers
 #include "configg.h"
@@ -56,6 +57,7 @@ CTDBVH::SStackEntry CTDBVH::stack[CTDBVH::DepthOfStack];
 
 // default constructor
 CTDBVH::CTDBVH() {
+	gEnableLogging = true;
 	root = 0;
 	array = 0;
 #ifdef ARRAY_BOXES
@@ -72,10 +74,54 @@ void CTDBVH::Remove() {
 	}
 }
 
+// Recursively calculates the total SAH cost of the BVH
+float
+CTDBVH::CalculateSAHCost(SBVHnode *node)
+{
+  if (!node) {
+    return 0.0f;
+  }
+
+  if (node->GetType() == LEAF) {
+    return 0.0f;
+    // return area * primitives * mCostIntersection; // we only care about inner
+  }
+
+  SBVHinterior *innerNode = (SBVHinterior *)node;
+
+  float cost = innerNode->bbox.SA2() * mCostTraversal;
+
+  return cost + CalculateSAHCost(innerNode->left) +
+         CalculateSAHCost(innerNode->right);
+}
+
+void
+CTDBVH::CountStats(SBVHnode *node, int depth, TreeStats &stats)
+{
+  if (!node)
+    return;
+
+  if (depth > stats.mMaxDepth)
+    stats.mMaxDepth = depth;
+
+  if (node->type == LEAF) {
+    stats.mLeafNodes++;
+    stats.mSumDepth += depth;
+  }
+  else {
+    stats.mInnerNodes++;
+    CountStats(((CTDBVH::SBVHinterior *)node)->left, depth + 1, stats);
+    CountStats(((CTDBVH::SBVHinterior *)node)->right, depth + 1, stats);
+  }
+}
+
 // default destructor
 CTDBVH::~CTDBVH() { Remove(); }
 
 void CTDBVH::BuildUp(const CObjectList& objlist) {
+	CEnvironment *_environment = &(world->_environment);
+	_environment->GetFloat("InsertionOptimization.costTraversal", mCostTraversal);
+
 	root = 0;
 	const int maxSize = static_cast<int>(objlist.size());
 	array = new CObject3D*[maxSize];
@@ -145,6 +191,27 @@ void CTDBVH::BuildUp(const CObjectList& objlist) {
 	delete[] array;
 	array = 0;
 	STATUS << "TDBVH construction finished" << endl;
+
+	// print SAH
+	STATUS << std::fixed << std::setprecision(0) << "SAH.Initial= " << CalculateSAHCost(root) << endl;
+
+	if (gEnableLogging) {
+		STATUS << std::setprecision(3);
+
+		CountStats(this->root, 0, stats);
+		size_t memBytes = (stats.mInnerNodes * sizeof(SBVHinterior)) +
+							(stats.mLeafNodes * sizeof(SBVHnode));
+		float avgDepth =
+			(stats.mLeafNodes > 0) ? (float)stats.mSumDepth / stats.mLeafNodes : 0.0f;
+
+		STATUS << "\n================ REPORT STATISTICS ================" << endl;
+		STATUS << "N_I= " << stats.mInnerNodes << endl;
+		STATUS << "N_L= " << stats.mLeafNodes << endl;
+		STATUS << "D_MAX= " << stats.mMaxDepth << endl;
+		STATUS << "D_AVG= " << avgDepth << endl;
+		STATUS << "M= " << memBytes / (1024.0f * 1024.0f) << " MB" << endl;
+		STATUS << "===================================================" << endl;
+	}
 
 	return;
 }
@@ -408,7 +475,9 @@ const CObject3D* CTDBVH::FindNearestI(CRay& ray, CHitPointInfo& info) {
 	while (indexStack > 0) {
 		// Descend in the hierarchy
 		while (node) {
+			gTraversalCounter++;
 			if (node->type == 0) {
+				gIntersectionCounter++;
 				// this is leaf with one object
 				if (node->obj->NearestInt(ray, info)) {
 					// object was surely hit, restrict the maximum distance

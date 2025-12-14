@@ -321,7 +321,8 @@ public:
   //@}
   //@}
 };
-
+extern long long gTraversalCounter;
+extern long long gIntersectionCounter;
 __END_GOLEM_HEADER
 
 #endif // __ENVIRON_H__

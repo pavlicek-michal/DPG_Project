@@ -141,6 +141,24 @@ class CTDBVH : public CASDS_BB {
    protected:
 	// find nearest
 	virtual const CObject3D* FindNearestI(CRay& ray, CHitPointInfo& info);
+
+	float mCostTraversal;
+	/** Recursively traverses the tree to calculate the total SAH cost.
+	 * @param node The node to start calculation from (usually root)
+	 * @return The total cost
+	 */
+	float CalculateSAHCost(SBVHnode *node);
+
+	bool gEnableLogging;
+	struct TreeStats {
+		int mInnerNodes = 0;
+		int mLeafNodes = 0;
+		int mMaxDepth = 0;
+		long long mSumDepth = 0;
+	};
+	TreeStats stats;
+	
+  	void CountStats(SBVHnode *node, int depth, TreeStats &stats);
 };
 
 __END_GOLEM_HEADER

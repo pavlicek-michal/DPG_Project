@@ -29,7 +29,6 @@ protected:
   CEnvironment *_environment;
 
 private:
-  bool optimize = true;  ///< flag to enable/disable optimization
   float mCostTraversal =
       3.0f;  ///< cost of traversing one interior node in SAH cost model
   float mCostIntersection =
@@ -84,6 +83,18 @@ private:
 
   std::vector<BranchBoundNode>
       mSearchQueue;  ///< reusable search queue for branch-and-bound
+
+  // --- STATS ---
+
+  struct TreeStats {
+    int mInnerNodes = 0;
+    int mLeafNodes = 0;
+    int mMaxDepth = 0;
+    long long mSumDepth = 0;
+  };
+  TreeStats stats;
+
+  void CountStats(SBVHnode *node, int depth, TreeStats &stats);
 
   // --- METHODS ---
 public:

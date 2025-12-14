@@ -15,6 +15,26 @@
 
 __BEGIN_GOLEM_SOURCE
 
+void
+CInsertionBVH::CountStats(SBVHnode *node, int depth, TreeStats &stats)
+{
+  if (!node)
+    return;
+
+  if (depth > stats.mMaxDepth)
+    stats.mMaxDepth = depth;
+
+  if (node->type == LEAF) {
+    stats.mLeafNodes++;
+    stats.mSumDepth += depth;
+  }
+  else {
+    stats.mInnerNodes++;
+    CountStats(((CTDBVH::SBVHinterior *)node)->left, depth + 1, stats);
+    CountStats(((CTDBVH::SBVHinterior *)node)->right, depth + 1, stats);
+  }
+}
+
 // Main build function including insertion-based optimization
 void
 CInsertionBVH::BuildUp(const CObjectList &objlist)
@@ -23,7 +43,6 @@ CInsertionBVH::BuildUp(const CObjectList &objlist)
 
   _environment = &(world->_environment);
 
-  _environment->GetBool("InsertionOptimization.optimize", optimize);
   _environment->GetFloat("InsertionOptimization.costTraversal", mCostTraversal);
   _environment->GetFloat("InsertionOptimization.costIntersection",
                          mCostIntersection);
@@ -32,6 +51,7 @@ CInsertionBVH::BuildUp(const CObjectList &objlist)
   _environment->GetInt("InsertionOptimization.patienceRandom", mPatienceRandom);
 
   // calls the original BuildUp function from CTDBVH
+  CTDBVH::gEnableLogging = false;
   CTDBVH::BuildUp(objlist);
 
   STATUS << "CTDBVH base build finished. Insertion-based optimization "
@@ -40,13 +60,25 @@ CInsertionBVH::BuildUp(const CObjectList &objlist)
 
   mTotalSAHCost = CalculateSAHCost(this->root);
 
-  STATUS << "Initial SAH cost: " << mTotalSAHCost << endl;
-
   OptimizeBVH();
 
-  STATUS << "Final SAH cost: " << CalculateSAHCost(this->root) << endl;
+  STATUS << "SAH.Final= " << CalculateSAHCost(this->root) << endl;
 
   STATUS << std::setprecision(3);
+
+  CountStats(this->root, 0, stats);
+  size_t memBytes = (stats.mInnerNodes * sizeof(SBVHinterior)) +
+                    (stats.mLeafNodes * sizeof(SBVHnode));
+  float avgDepth =
+      (stats.mLeafNodes > 0) ? (float)stats.mSumDepth / stats.mLeafNodes : 0.0f;
+
+  STATUS << "\n================ REPORT STATISTICS ================" << endl;
+  STATUS << "N_I= " << stats.mInnerNodes << endl;
+  STATUS << "N_L= " << stats.mLeafNodes << endl;
+  STATUS << "D_MAX= " << stats.mMaxDepth << endl;
+  STATUS << "D_AVG= " << avgDepth << endl;
+  STATUS << "M= " << memBytes / (1024.0f * 1024.0f) << " MB" << endl;
+  STATUS << "===================================================" << endl;
 }
 
 // Main Insertion-based optimization function orchestrating the other methods
@@ -57,13 +89,18 @@ CInsertionBVH::OptimizeBVH()
   unsigned int unimprovedIterationsCount = 0;
   SelectionType selectionType = eCost;
 
+  int currentIteration = 0;
+
+  cout << "OPTIMIZATION.iter=" << currentIteration
+       << " OPTIMIZATION.SAH=" << mTotalSAHCost << endl;
+
   while (unimprovedIterationsCount < this->mPatienceTotal) {
-    std::vector<CTDBVH::SBVHinterior *> toOptimize =
+    std::vector<CTDBVH::SBVHinterior *> candidates =
         selectionType == eCost
             ? SelectNodesToOptimize((SBVHinterior *)this->root)
             : SelectRandomNodesToOptimize((SBVHinterior *)this->root);
 
-    for (SBVHinterior *node : toOptimize) {
+    for (SBVHinterior *node : candidates) {
       // node might have been removed already
       if (!node) {
         continue;
@@ -90,6 +127,10 @@ CInsertionBVH::OptimizeBVH()
       InsertNode(bestSpot, tbr.mRight, tbr.mParent);
     }
 
+    // mTotalSAHCost = CalculateSAHCost(this->root);
+    currentIteration++;
+    cout << "GRAPH_DATA " << currentIteration << " " << mTotalSAHCost << endl;
+
     // Termination logic
     if (mTotalSAHCost < bestSAHFound) {
       bestSAHFound = mTotalSAHCost;
@@ -114,13 +155,8 @@ CInsertionBVH::CalculateSAHCost(SBVHnode *node)
   }
 
   if (node->GetType() == LEAF) {
-    float area = node->obj->GetBox().SA2();
-
-    int primitives = 1;
-
-    // TODO: choose what is better
     return 0.0f;
-    return area * primitives * mCostIntersection;
+    // return area * primitives * mCostIntersection; // we only care about inner
   }
 
   SBVHinterior *innerNode = (SBVHinterior *)node;
@@ -404,7 +440,7 @@ CInsertionBVH::RefitAABBs(SBVHinterior *node)
     node->bbox.Include(GetNodeAABB(node->right));
     float newSA = node->bbox.SA2();
 
-    this->mTotalSAHCost += (newSA - oldSA);
+    this->mTotalSAHCost += (newSA - oldSA) * mCostTraversal;
 
     // move up
     node = (SBVHinterior *)node->parent;
