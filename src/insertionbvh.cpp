@@ -21,6 +21,7 @@ CInsertionBVH::BuildUp(const CObjectList &objlist)
 {
   STATUS << std::fixed << std::setprecision(0);
 
+  // loading .env file values
   _environment = &(world->_environment);
 
   _environment->GetFloat("InsertionOptimization.costTraversal", mCostTraversal);
@@ -32,8 +33,8 @@ CInsertionBVH::BuildUp(const CObjectList &objlist)
   _environment->GetFloat("InsertionOptimization.improvementThreshold",
                          mImprovementThreshold);
 
-  // calls the original BuildUp function from CTDBVH
   CTDBVH::gEnableLogging = false;
+  // calls the original BuildUp function from CTDBVH
   CTDBVH::BuildUp(objlist);
 
   STATUS << "CTDBVH base build finished. Insertion-based optimization "
@@ -112,8 +113,6 @@ CInsertionBVH::OptimizeBVH()
     // mTotalSAHCost = CalculateSAHCost(this->root);
     currentIteration++;
     cout << "GRAPH_DATA " << currentIteration << " " << mTotalSAHCost << endl;
-
-    mTotalSAHCost = CalculateSAHCost(this->root);
 
     float improvement = bestSAHFound - mTotalSAHCost;
     float threshold =
