@@ -3,3 +3,10 @@ data2025
 */.DS_Store?
 */.AppleDouble
 */.LSOverride
+project/
+build_linux_release
+build_linux_x86
+build-profile
+*.csv
+html/
+latex/

@@ -6,6 +6,7 @@
 
 #include "insertionbvh.h"
 
+#include <algorithm>
 #include <iomanip>
 
 #include "configg.h"
