@@ -127,6 +127,8 @@ CEnvironment::CEnvironment()
   RegisterOption("InsertionOptimization.kFactor", optFloat, NULL, "0.01");
   RegisterOption("InsertionOptimization.patienceTotal", optInt, NULL, "10");
   RegisterOption("InsertionOptimization.patienceRandom", optInt, NULL, "5");
+  RegisterOption("InsertionOptimization.improvementThreshold", optFloat, NULL,
+                 "0.0001");
 
   return;
 }

@@ -1,0 +1,571 @@
+michal.pavlicek@K60QLG6W2D dpg-nanogolem-0.97a % python3 ./script.py                                                                                      
+--- Benchmark Suite Started ---
+Iterations: 10 (Taking MINIMUM for times)
+Scenes: ['A10_B.view', 'Armadillo.view', 'city_B.view', 'conference_B.view', 'sibenik_B.view', 'asianDragon_B.view', 'sponza.view', 'powerplant.view', 'hairball.view', 'erato.view']
+------------------------------
+[A10_B.view] Run 1/10... Done.
+[A10_B.view] Run 2/10... Done.
+[A10_B.view] Run 3/10... Done.
+[A10_B.view] Run 4/10... Done.
+[A10_B.view] Run 5/10... Done.
+[A10_B.view] Run 6/10... Done.
+[A10_B.view] Run 7/10... Done.
+[A10_B.view] Run 8/10... Done.
+[A10_B.view] Run 9/10... Done.
+[A10_B.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: A10_B.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.0340       | 0.3410       | +902.9%
+Raytrace Time (s)      | 0.1200       | 0.1200       | +0.0%
+SAH Cost               | 42579748.0000 | 25914396.0000 | -39.1%
+Traversals (N_TR)      | 80.1900      | 91.5200      | +14.1%
+Intersections (N_IT)   | 7.1300       | 12.3800      | +73.6%
+Inner Nodes (N_I)      | 218651.0000  | 218651.0000  | +0.0%
+Memory (MB)            | 18.3500      | 18.3500      | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 5.333        | 5.333        | +0.0%
+=================================================================
+
+[Armadillo.view] Run 1/10... Done.
+[Armadillo.view] Run 2/10... Done.
+[Armadillo.view] Run 3/10... Done.
+[Armadillo.view] Run 4/10... Done.
+[Armadillo.view] Run 5/10... Done.
+[Armadillo.view] Run 6/10... Done.
+[Armadillo.view] Run 7/10... Done.
+[Armadillo.view] Run 8/10... Done.
+[Armadillo.view] Run 9/10... Done.
+[Armadillo.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: Armadillo.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.0660       | 0.5590       | +747.0%
+Raytrace Time (s)      | 0.2300       | 0.3300       | +43.5%
+SAH Cost               | 4963651026944.0000 | 4493224706048.0000 | -9.5%
+Traversals (N_TR)      | 66.1600      | 105.8600     | +60.0%
+Intersections (N_IT)   | 5.1200       | 9.2000       | +79.7%
+Inner Nodes (N_I)      | 345943.0000  | 345943.0000  | +0.0%
+Memory (MB)            | 29.0330      | 29.0330      | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 2.783        | 1.939        | -30.3%
+=================================================================
+
+[city_B.view] Run 1/10... Done.
+[city_B.view] Run 2/10... Done.
+[city_B.view] Run 3/10... Done.
+[city_B.view] Run 4/10... Done.
+[city_B.view] Run 5/10... Done.
+[city_B.view] Run 6/10... Done.
+[city_B.view] Run 7/10... Done.
+[city_B.view] Run 8/10... Done.
+[city_B.view] Run 9/10... Done.
+[city_B.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: city_B.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.0090       | 0.0690       | +666.7%
+Raytrace Time (s)      | 0.2000       | 0.1800       | -10.0%
+SAH Cost               | 40719654912.0000 | 25394421760.0000 | -37.6%
+Traversals (N_TR)      | 50.7400      | 44.7100      | -11.9%
+Intersections (N_IT)   | 5.2300       | 6.6300       | +26.8%
+Inner Nodes (N_I)      | 68496.0000   | 68496.0000   | +0.0%
+Memory (MB)            | 5.7480       | 5.7480       | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 3.200        | 3.556        | +11.1%
+=================================================================
+
+[conference_B.view] Run 1/10... Done.
+[conference_B.view] Run 2/10... Done.
+[conference_B.view] Run 3/10... Done.
+[conference_B.view] Run 4/10... Done.
+[conference_B.view] Run 5/10... Done.
+[conference_B.view] Run 6/10... Done.
+[conference_B.view] Run 7/10... Done.
+[conference_B.view] Run 8/10... Done.
+[conference_B.view] Run 9/10... Done.
+[conference_B.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: conference_B.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.0440       | 0.3280       | +645.5%
+Raytrace Time (s)      | 0.7200       | 0.4200       | -41.7%
+SAH Cost               | 241184.0000  | 117267.0000  | -51.4%
+Traversals (N_TR)      | 128.4100     | 66.0700      | -48.5%
+Intersections (N_IT)   | 12.4800      | 11.8200      | -5.3%
+Inner Nodes (N_I)      | 282754.0000  | 282754.0000  | +0.0%
+Memory (MB)            | 23.7300      | 23.7300      | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 0.889        | 1.524        | +71.4%
+=================================================================
+
+[sibenik_B.view] Run 1/10... Done.
+[sibenik_B.view] Run 2/10... Done.
+[sibenik_B.view] Run 3/10... Done.
+[sibenik_B.view] Run 4/10... Done.
+[sibenik_B.view] Run 5/10... Done.
+[sibenik_B.view] Run 6/10... Done.
+[sibenik_B.view] Run 7/10... Done.
+[sibenik_B.view] Run 8/10... Done.
+[sibenik_B.view] Run 9/10... Done.
+[sibenik_B.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: sibenik_B.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.0110       | 0.1550       | +1309.1%
+Raytrace Time (s)      | 0.9100       | 0.6600       | -27.5%
+SAH Cost               | 1895876.0000 | 988449.0000  | -47.9%
+Traversals (N_TR)      | 175.4900     | 113.4500     | -35.4%
+Intersections (N_IT)   | 10.0200      | 7.9800       | -20.4%
+Inner Nodes (N_I)      | 80478.0000   | 80478.0000   | +0.0%
+Memory (MB)            | 6.7540       | 6.7540       | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 0.703        | 0.970        | +37.9%
+=================================================================
+
+[asianDragon_B.view] Run 1/10... Done.
+[asianDragon_B.view] Run 2/10... Done.
+[asianDragon_B.view] Run 3/10... Done.
+[asianDragon_B.view] Run 4/10... Done.
+[asianDragon_B.view] Run 5/10... Done.
+[asianDragon_B.view] Run 6/10... Done.
+[asianDragon_B.view] Run 7/10... Done.
+[asianDragon_B.view] Run 8/10... Done.
+[asianDragon_B.view] Run 9/10... Done.
+[asianDragon_B.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: asianDragon_B.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 1.1970       | 15.0840      | +1160.2%
+Raytrace Time (s)      | 0.2900       | 0.5100       | +75.9%
+SAH Cost               | 6897232.0000 | 6184602.0000 | -10.3%
+Traversals (N_TR)      | 91.7900      | 157.4600     | +71.5%
+Intersections (N_IT)   | 5.8300       | 11.4700      | +96.7%
+Inner Nodes (N_I)      | 7219044.0000 | 7219044.0000 | +0.0%
+Memory (MB)            | 605.8460     | 605.8460     | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 2.207        | 1.255        | -43.1%
+=================================================================
+
+[sponza.view] Run 1/10... Done.
+[sponza.view] Run 2/10... Done.
+[sponza.view] Run 3/10... Done.
+[sponza.view] Run 4/10... Done.
+[sponza.view] Run 5/10... Done.
+[sponza.view] Run 6/10... Done.
+[sponza.view] Run 7/10... Done.
+[sponza.view] Run 8/10... Done.
+[sponza.view] Run 9/10... Done.
+[sponza.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: sponza.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.0420       | 0.6820       | +1523.8%
+Raytrace Time (s)      | 1.2500       | 0.5900       | -52.8%
+SAH Cost               | 6592519168.0000 | 2869137664.0000 | -56.5%
+Traversals (N_TR)      | 238.1700     | 99.8200      | -58.1%
+Intersections (N_IT)   | 24.7000      | 11.4600      | -53.6%
+Inner Nodes (N_I)      | 262266.0000  | 262266.0000  | +0.0%
+Memory (MB)            | 22.0100      | 22.0100      | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 0.512        | 1.085        | +111.9%
+=================================================================
+
+[powerplant.view] Run 1/10... Done.
+[powerplant.view] Run 2/10... Done.
+[powerplant.view] Run 3/10... Done.
+[powerplant.view] Run 4/10... Done.
+[powerplant.view] Run 5/10... Done.
+[powerplant.view] Run 6/10... Done.
+[powerplant.view] Run 7/10... Done.
+[powerplant.view] Run 8/10... Done.
+[powerplant.view] Run 9/10... Done.
+[powerplant.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: powerplant.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 2.3470       | 25.5870      | +990.2%
+Raytrace Time (s)      | 0.6400       | 0.5600       | -12.5%
+SAH Cost               | 49126158893056.0000 | 23573466972160.0000 | -52.0%
+Traversals (N_TR)      | 200.3700     | 164.7000     | -17.8%
+Intersections (N_IT)   | 17.5400      | 33.1500      | +89.0%
+Inner Nodes (N_I)      | 12759245.0000 | 12759245.0000 | +0.0%
+Memory (MB)            | 1070.7980    | 1070.7980    | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 1.000        | 1.143        | +14.3%
+=================================================================
+
+[hairball.view] Run 1/10... Done.
+[hairball.view] Run 2/10... Done.
+[hairball.view] Run 3/10... Done.
+[hairball.view] Run 4/10... Done.
+[hairball.view] Run 5/10... Done.
+[hairball.view] Run 6/10... Done.
+[hairball.view] Run 7/10... Done.
+[hairball.view] Run 8/10... Done.
+[hairball.view] Run 9/10... Done.
+[hairball.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: hairball.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.4640       | 20.4110      | +4298.9%
+Raytrace Time (s)      | 0.7600       | 1.3700       | +80.3%
+SAH Cost               | 317799.0000  | 277328.0000  | -12.7%
+Traversals (N_TR)      | 226.7400     | 415.6800     | +83.3%
+Intersections (N_IT)   | 40.0100      | 89.0500      | +122.6%
+Inner Nodes (N_I)      | 2879999.0000 | 2879999.0000 | +0.0%
+Memory (MB)            | 241.6990     | 241.6990     | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 0.842        | 0.467        | -44.5%
+=================================================================
+
+[erato.view] Run 1/10... Done.
+[erato.view] Run 2/10... Done.
+[erato.view] Run 3/10... Done.
+[erato.view] Run 4/10... Done.
+[erato.view] Run 5/10... Done.
+[erato.view] Run 6/10... Done.
+[erato.view] Run 7/10... Done.
+[erato.view] Run 8/10... Done.
+[erato.view] Run 9/10... Done.
+[erato.view] Run 10/10... Done.
+
+=================================================================
+ SCENE REPORT: erato.view
+=================================================================
+Metric                 | Reference    | Optimized    | Change    
+-----------------------------------------------------------------
+Build Time (s)         | 0.0760       | 1.6390       | +2056.6%
+Raytrace Time (s)      | 0.1400       | 0.1700       | +21.4%
+SAH Cost               | 201818.0000  | 174009.0000  | -13.8%
+Traversals (N_TR)      | 70.4500      | 84.7400      | +20.3%
+Intersections (N_IT)   | 5.9300       | 7.6900       | +29.7%
+Inner Nodes (N_I)      | 412497.0000  | 412497.0000  | +0.0%
+Memory (MB)            | 34.6180      | 34.6180      | +0.0%
+-----------------------------------------------------------------
+Perf (Mrays/s)         | 4.571        | 3.765        | -17.6%
+=================================================================
+
+
+OPTIMIZATION.iter=0 OPTIMIZATION.SAH=49126158893056
+
+GRAPH_DATA 1 28491500224512
+
+GRAPH_DATA 2 25398964387840
+
+GRAPH_DATA 3 24423834845184
+
+GRAPH_DATA 4 23978513006592
+
+GRAPH_DATA 5 23877537234944
+
+GRAPH_DATA 6 23731523026944
+
+GRAPH_DATA 7 23716918460416
+
+GRAPH_DATA 8 23730117935104
+
+GRAPH_DATA 9 23659135631360
+
+GRAPH_DATA 10 23672773410816
+
+GRAPH_DATA 11 23640462589952
+
+GRAPH_DATA 12 23651707518976
+
+GRAPH_DATA 13 23623911866368
+
+GRAPH_DATA 14 23667259998208
+
+GRAPH_DATA 15 23682126708736
+
+GRAPH_DATA 16 23619757408256
+
+GRAPH_DATA 17 23638933766144
+
+GRAPH_DATA 18 23613549838336
+
+GRAPH_DATA 19 23567483797504
+
+GRAPH_DATA 20 23594061004800
+
+GRAPH_DATA 21 23659183865856
+
+GRAPH_DATA 22 23670470737920
+
+GRAPH_DATA 23 23589715705856
+
+GRAPH_DATA 24 23611037450240
+
+GRAPH_DATA 25 23605943468032
+
+GRAPH_DATA 26 23585567539200
+
+GRAPH_DATA 27 23571803930624
+
+GRAPH_DATA 28 23555964141568
+
+GRAPH_DATA 29 23540468285440
+
+GRAPH_DATA 30 23486015733760
+
+GRAPH_DATA 31 23508597866496
+
+GRAPH_DATA 32 23474095521792
+
+GRAPH_DATA 33 23539459555328
+
+GRAPH_DATA 34 23555966238720
+
+GRAPH_DATA 35 23480296800256
+
+GRAPH_DATA 36 23475265732608
+
+GRAPH_DATA 37 23464442331136
+
+GRAPH_DATA 38 23400672133120
+
+GRAPH_DATA 39 23436390825984
+
+GRAPH_DATA 40 23503166242816
+
+GRAPH_DATA 41 23470660386816
+
+GRAPH_DATA 42 23438674624512
+
+GRAPH_DATA 43 23501469646848
+
+GRAPH_DATA 44 23497866739712
+
+GRAPH_DATA 45 23445823815680
+
+GRAPH_DATA 46 23433245097984
+
+GRAPH_DATA 47 23419913502720
+
+GRAPH_DATA 48 23407143944192
+
+SAH.Final= 23404528795648
+
+OPTIMIZATION.iter=0 OPTIMIZATION.SAH=1895876
+
+GRAPH_DATA 1 1103949
+
+GRAPH_DATA 2 1040554
+
+GRAPH_DATA 3 1024226
+
+GRAPH_DATA 4 1018485
+
+GRAPH_DATA 5 1010780
+
+GRAPH_DATA 6 1008185
+
+GRAPH_DATA 7 1004331
+
+GRAPH_DATA 8 1004989
+
+GRAPH_DATA 9 1005374
+
+GRAPH_DATA 10 1002753
+
+GRAPH_DATA 11 1001374
+
+GRAPH_DATA 12 1002286
+
+GRAPH_DATA 13 998694
+
+GRAPH_DATA 14 1013413
+
+GRAPH_DATA 15 998213
+
+GRAPH_DATA 16 995974
+
+GRAPH_DATA 17 994524
+
+GRAPH_DATA 18 995638
+
+GRAPH_DATA 19 997054
+
+GRAPH_DATA 20 995511
+
+GRAPH_DATA 21 995225
+
+GRAPH_DATA 22 994970
+
+GRAPH_DATA 23 994149
+
+GRAPH_DATA 24 995980
+
+GRAPH_DATA 25 994844
+
+GRAPH_DATA 26 993622
+
+GRAPH_DATA 27 994035
+
+GRAPH_DATA 28 992159
+
+GRAPH_DATA 29 994559
+
+GRAPH_DATA 30 994520
+
+GRAPH_DATA 31 995411
+
+GRAPH_DATA 32 992385
+
+GRAPH_DATA 33 994508
+
+GRAPH_DATA 34 993696
+
+GRAPH_DATA 35 992759
+
+GRAPH_DATA 36 991206
+
+GRAPH_DATA 37 990476
+
+GRAPH_DATA 38 991208
+
+GRAPH_DATA 39 989443
+
+GRAPH_DATA 40 991834
+
+GRAPH_DATA 41 990280
+
+GRAPH_DATA 42 991473
+
+GRAPH_DATA 43 989751
+
+GRAPH_DATA 44 990976
+
+GRAPH_DATA 45 990413
+
+GRAPH_DATA 46 989144
+
+GRAPH_DATA 47 987770
+
+GRAPH_DATA 48 989657
+
+GRAPH_DATA 49 986670
+
+GRAPH_DATA 50 989270
+
+GRAPH_DATA 51 988302
+
+GRAPH_DATA 52 988820
+
+GRAPH_DATA 53 986502
+
+GRAPH_DATA 54 989520
+
+GRAPH_DATA 55 987671
+
+GRAPH_DATA 56 988952
+
+GRAPH_DATA 57 986806
+
+GRAPH_DATA 58 989151
+
+GRAPH_DATA 59 988483
+
+GRAPH_DATA 60 987978
+
+GRAPH_DATA 61 987269
+
+GRAPH_DATA 62 986517
+
+GRAPH_DATA 63 985330
+
+GRAPH_DATA 64 983241
+
+GRAPH_DATA 65 984580
+
+GRAPH_DATA 66 982090
+
+GRAPH_DATA 67 983717
+
+GRAPH_DATA 68 983793
+
+GRAPH_DATA 69 982982
+
+GRAPH_DATA 70 982262
+
+GRAPH_DATA 71 984400
+
+GRAPH_DATA 72 983596
+
+GRAPH_DATA 73 982576
+
+GRAPH_DATA 74 981697
+
+GRAPH_DATA 75 981349
+
+GRAPH_DATA 76 981482
+
+GRAPH_DATA 77 980474
+
+GRAPH_DATA 78 981617
+
+GRAPH_DATA 79 981272
+
+GRAPH_DATA 80 980842
+
+GRAPH_DATA 81 980560
+
+GRAPH_DATA 82 981396
+
+GRAPH_DATA 83 980787
+
+GRAPH_DATA 84 980058
+
+GRAPH_DATA 85 980281
+
+GRAPH_DATA 86 979994
+
+GRAPH_DATA 87 978550
+
+GRAPH_DATA 88 981576
+
+GRAPH_DATA 89 979015
+
+GRAPH_DATA 90 979543
+
+GRAPH_DATA 91 979063
+
+GRAPH_DATA 92 981223
+
+GRAPH_DATA 93 980715
+
+GRAPH_DATA 94 979729
+
+GRAPH_DATA 95 979084
+
+GRAPH_DATA 96 978522
+
+GRAPH_DATA 97 979765

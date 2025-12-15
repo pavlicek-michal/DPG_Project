@@ -41,6 +41,9 @@ private:
   int mPatienceRandom =
       5;  ///< how many times constant before randomly choosing nodes
 
+  float mImprovementThreshold = 0.0001f;  ///< minimum improvement to reset
+                                          ///< patience counter
+
   float mTotalSAHCost = 0.0f;  ///< incremental counter of SAH
 
   // --- ENUMS ---

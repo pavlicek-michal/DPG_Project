@@ -15,26 +15,6 @@
 
 __BEGIN_GOLEM_SOURCE
 
-void
-CInsertionBVH::CountStats(SBVHnode *node, int depth, TreeStats &stats)
-{
-  if (!node)
-    return;
-
-  if (depth > stats.mMaxDepth)
-    stats.mMaxDepth = depth;
-
-  if (node->type == LEAF) {
-    stats.mLeafNodes++;
-    stats.mSumDepth += depth;
-  }
-  else {
-    stats.mInnerNodes++;
-    CountStats(((CTDBVH::SBVHinterior *)node)->left, depth + 1, stats);
-    CountStats(((CTDBVH::SBVHinterior *)node)->right, depth + 1, stats);
-  }
-}
-
 // Main build function including insertion-based optimization
 void
 CInsertionBVH::BuildUp(const CObjectList &objlist)
@@ -49,6 +29,8 @@ CInsertionBVH::BuildUp(const CObjectList &objlist)
   _environment->GetFloat("InsertionOptimization.kFactor", mKFactor);
   _environment->GetInt("InsertionOptimization.patienceTotal", mPatienceTotal);
   _environment->GetInt("InsertionOptimization.patienceRandom", mPatienceRandom);
+  _environment->GetFloat("InsertionOptimization.improvementThreshold",
+                         mImprovementThreshold);
 
   // calls the original BuildUp function from CTDBVH
   CTDBVH::gEnableLogging = false;
@@ -131,8 +113,16 @@ CInsertionBVH::OptimizeBVH()
     currentIteration++;
     cout << "GRAPH_DATA " << currentIteration << " " << mTotalSAHCost << endl;
 
+    mTotalSAHCost = CalculateSAHCost(this->root);
+
+    float improvement = bestSAHFound - mTotalSAHCost;
+    float threshold =
+        bestSAHFound *
+        mImprovementThreshold;  // ensures that bigger changes are happening
+                                // and that the optimization is not stuck
+
     // Termination logic
-    if (mTotalSAHCost < bestSAHFound) {
+    if (improvement > threshold) {
       bestSAHFound = mTotalSAHCost;
       unimprovedIterationsCount = 0;
       selectionType = eCost;
@@ -444,6 +434,26 @@ CInsertionBVH::RefitAABBs(SBVHinterior *node)
 
     // move up
     node = (SBVHinterior *)node->parent;
+  }
+}
+
+void
+CInsertionBVH::CountStats(SBVHnode *node, int depth, TreeStats &stats)
+{
+  if (!node)
+    return;
+
+  if (depth > stats.mMaxDepth)
+    stats.mMaxDepth = depth;
+
+  if (node->type == LEAF) {
+    stats.mLeafNodes++;
+    stats.mSumDepth += depth;
+  }
+  else {
+    stats.mInnerNodes++;
+    CountStats(((CTDBVH::SBVHinterior *)node)->left, depth + 1, stats);
+    CountStats(((CTDBVH::SBVHinterior *)node)->right, depth + 1, stats);
   }
 }
 

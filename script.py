@@ -6,10 +6,10 @@ from collections import defaultdict
 
 # ================= CONFIGURATION =================
 # 1. How many times to repeat each test?
-ITERATIONS = 2
+ITERATIONS = 1
 
 # 2. List of scenes to test
-"""SCENES = [
+SCENES = [
     "A10_B.view",
     "Armadillo.view",
     "city_B.view",
@@ -20,10 +20,11 @@ ITERATIONS = 2
     "powerplant.view",
     "hairball.view",
     "erato.view",
-]"""
+]
+"""
 SCENES = [
     "sibenik_B.view"
-]
+]"""
 
 # 3. Path setup
 EXEC_DIR = "data2025"
@@ -72,6 +73,8 @@ def parse_metrics(output):
         "N_I": r"N_I=\s+([0-9]+)",
         "N_L": r"N_L=\s+([0-9]+)",
         "M": r"M=\s+([0-9.]+)",
+        "D_MAX": r"D_MAX=\s+([0-9]+)",
+        "D_AVG": r"D_AVG=\s+([0-9.]+)",
     }
 
     for key, pattern in patterns.items():
@@ -129,7 +132,9 @@ def print_scene_report(scene, stats_ref, stats_opt):
         ("Traversals (N_TR)", "N_TR"),
         ("Intersections (N_IT)", "N_IT"),
         ("Inner Nodes (N_I)", "N_I"),
-        ("Memory (MB)", "M")
+        ("Memory (MB)", "M"),
+        ("Max Depth (D_MAX)", "D_MAX"),
+        ("Avg Depth (D_AVG)", "D_AVG"),
     ]
 
     for label, key in metrics:
