@@ -1,186 +1,58 @@
-This Meson-based nanogolem distribution for the MESON build system was prepared 
-by Matej Kafka, October 19, 2022. It was changed by using GLM in October
-2023 by Vlastimil Havran and updated/cleaned up in November 5, 2023, version 0.96.
-In 2024 it was checked again for correctness. Update October by adding more
-variants to run make via CMAKE or QT qmake utility.
+# Fast Insertion-Based BVH Optimization
 
-# nanoGOLEM package
+C++ implementation of **Fast Insertion-Based Optimization of Bounding Volume Hierarchies** (Bittner, Hapala, Havran, 2013) built within the `nanoGOLEM` ray tracing framework for the A4M39DPG course at CTU FEL, Prague.
 
-https://cw.fel.cvut.cz/wiki/courses/b4m39dpg/parttime/start
+**Technical Report:** [Fast Insertion-Based Optimization of BVHs (PDF)](https://michal-pavlicek.cz/reports/bvh-optimization.pdf)
 
-NanoGOLEM package itself was written by Vlastimil Havran (Czech Technical
-University in Prague, FEE) and other authors. This Meson-based package was
-authored by Matej Kafka ([kafkamat AT fel.cvut.cz]).
+<!-- Optional: drop in Figure 3 (test scenes) and Figure 4 (SAH convergence) from the report -->
+<!-- | Test Scenes | SAH Convergence (Sibenik & Powerplant) |
+| :---: | :---: |
+| ![Test Scenes](docs/scenes.png) | ![SAH Convergence](docs/sah_convergence.png) | -->
 
-## Installation & Build
+---
 
-For building nanoGOLEM, [Git](https://git-scm.com/),
-[CMake](https://cmake.org/), [Meson](https://mesonbuild.com/) and
-[Ninja](https://ninja-build.org/) must be installed. Additionally, Meson
-requires Python 3 (typically already installed).
+## Algorithm & Engineering Highlights
 
-On Windows, install these dependencies using your preferred tooling.  On
-Ubuntu & Debian, you can install all of these by running:
+Starting from a top-down spatial median split BVH (1 primitive per leaf), the optimizer iteratively restructures the hierarchy to minimize the Surface Area Heuristic (SAH):
 
-```bash
-> sudo apt install git cmake ninja-build python3-pip
-# install meson using pip, `apt` repositories provide an old version
-# at least Meson v0.60.0 is recommended
-> sudo pip3 install meson
-```
+- **Candidate Selection (`M_COMB`):** Prioritizes expensive nodes based on surface area, child imbalance, and empty space (`M_AREA * M_MIN * M_SUM`), falling back to random selection once a patience threshold is reached.
+- **Branch-and-Bound Reinsertion:** Removes candidate nodes, repairs the tree, and uses branch-and-bound search to find the optimal reinsertion point before refitting AABBs up to the root.
+- **Profiling-Driven Optimizations (Xcode Instruments):**
+  - Replaced full-tree SAH recomputation with **incremental SAH updates** during AABB refitting.
+  - Introduced a **persistent min-heap** in `BranchAndBound` to eliminate per-call heap allocations.
+  - Added **centroid-based child sorting** along the longest split axis so front-to-back ray traversal visits the near child first.
 
-In case of problems during the build check version of Meson (Linux on
-commandline: > meson -v ). For older versions of Meson it likely will not
-compile.
+---
 
-You may also need to install libraries GLM and ASSIMP, under Linux for example:
-> sudo apt-get install libglm-dev libassimp-dev
+## Benchmarks
 
-After the build dependencies are installed, build the project nanoGOLEM in
-fast/release compilation version (like -O2 for compiler) by running:
+Measured single-threaded on an Apple MacBook Pro (M1 Pro, 32 GB RAM, Apple Clang 17, `-O3`) across 10 scenes up to **12.7M triangles** (`c_T = 3, c_I = 2, k = 0.01`):
 
-```powershell
-# Windows
-> .\build-release.cmd
+| Scene | Triangles | SAH Reduction | RT Time Reduction | Perf (Mrays/s) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Sponza** *(arch.)* | 262k | **-55.7%** | **-59.1%** | 0.50 → 1.23 |
+| **Powerplant** *(arch.)* | 12.76M | **-51.8%** | **-48.4%** | 1.00 → 1.94 |
+| **Conference** *(arch.)* | 283k | **-51.6%** | **-47.9%** | 0.90 → 1.73 |
+| **Sibenik** *(arch.)* | 80k | **-47.0%** | **-34.1%** | 0.70 → 1.07 |
+| **City** *(arch.)* | 68k | **-37.6%** | **-30.0%** | 3.20 → 4.57 |
+| **A10** *(object)* | 219k | -39.1% | -25.0% | 5.33 → 7.11 |
+| **Hairball** *(object)* | 2.88M | -13.8% | -9.2% | 0.84 → 0.93 |
 
-# Linux
-> make
-```
+**Takeaway:** Insertion-based optimization delivers major speedups (**30–59%**) on architectural scenes with large amounts of empty space, while dense individual objects (e.g., Armadillo, Asian Dragon) see minimal gains—confirming the findings of the original paper.
 
-After the build completes, the resulting `nanogolem` binary is stored at
-`build-release/nanogolem(.exe)`.
+---
 
-For a debug build, run `.\build-debug.cmd` on Windows, and `make debug` on
-Linux.  The resulting `nanogolem` binary is stored at
-`build-debug/nanogolem(.exe)`.
+## Key Files
 
-The build is tested to work on Windows 10 (using MSVC, clang is not
-supported) and Ubuntu 22.04 and Debian 11 (gcc and clang), but it should
-also build on other platforms.
+Because `nanoGOLEM` is a larger university framework, the core optimization code lives in:
+- [`src/insertionbvh.cpp`](src/insertionbvh.cpp) — Insertion-based BVH optimizer (`M_COMB` selection, branch-and-bound reinsertion, incremental SAH, centroid sorting)
+- [`src/insertionbvh.h`](src/insertionbvh.h) — Optimizer interface and persistent min-heap structures
+- [`src/tdbvh.cpp`](src/tdbvh.cpp) — Spatial median split baseline and `SBVHNode` parent pointer extension
 
-## Usage
+---
 
-Due to the large size of the scene objects, there's only one test scene
-bundled in the provided archive.  You should download the remaining scene
-files from [https://cw.fel.cvut.cz/wiki/courses/b4m39dpg/parttime/start]()
-(section "Testing Scenes in Wavefront OBJ format").
-
-```
-> cd data
-
-// Check the text file *.view
-// -vp is the 'camera view point' in 3D space, -vd specifies 'view direction' as unit vector,
-// -vu is the orientation of the screen by 'view up' vector and -vf defines view angle in radians
-// -s scenes/A10.obj specifies geometry file in Wavefront view format
-> more scenes/A10.view
-
-// Now try to render the scene specified by the file A10.view
-> ../build-release/nanogolem -Eglobal.env scenes/A10.view
-
-// List the HDR image file created by rendering (HDR ... high dynamic range format)
-> ls -l scenes/*.hdr
-
-// Use a HDR viewer to see the image on the desktop
-// move the blue rectangle to see the image to the left
-> pfsv scenes/A10.hdr
-
-// Run rendering for another scenes
-> ../build-release/nanogolem -Eglobal.env scenes/Armadillo_B.view
-
-// View the image in the image viewer for this scene,
-// move the blue rectangle to see the image to the left
-> pfsv scenes/Armadillo_B.hdr
-
-// Modify some parameters on a commandline for the same scenes, e.g. width and height of the
-// output image
-> ../build-release/nanogolem -Eglobal.env -W200 -H200 scenes/Armadillo_B.view
-
-// The same as above, but using full names for width and height parameters
-// redefining default values given in global.env file:
-> ./bin/nanogolem -Eglobal.env -DSetCamera.imageWidth=200 -DSetCamera.imageWidth=200 scenes/Armadillo_B.view
-
-// Note that you can also rewrite the required values in the file
-// global.env if you do not want to specify those in the commandline.
-// Another quick option to save you changing commandline is to use the
-// second envifornment file like my.env with some specific
-// setting and hence run it as -Emy.env in the commandline.
-
-// Again view the image in the image viewer, move the blue range to the left
-> pfsv scenes/Armadillo_B.hdr
-```
-
-## Tips
-
-### Image viewers
-
-Note to Linux users: just follow the steps below with the description. 
-Please install pfstools and pfsview packages to view the images:
+## Build & Run
 
 ```bash
-> sudo apt-get install pfstools pfsview
-```
-
-or using also GL version:
-
-```bash
-> sudo apt-get install pfstools pfsview pfsglview
-```
-
-Note to MS Windows users: it is the same, when you do that from console, it
-is different from MSVC environment.  For viewing images, we recommend
-PFSTOOLS viewier, partial instalation under MS Windows located at
-[https://sourceforge.net/projects/pfstools/files/pfstools_visual_studio_incomplete/](). 
-Follow the text on the web!!!
-
-Another excellent HDR image format viewer even better than traditional PFSTools is TEV:
-[https://github.com/Tom94/tev](). If you use MS Windows, then TEV is likely
-preferred by you.
-
-### HDR image file format
-
-The short descriptin of HDR (high dynamic range) image file format by Greg
-Ward description is located at:
-[https://en.wikipedia.org/wiki/RGBE_image_format]().  You can also check the
-original paper at, PDF page 109-112, book page 80-83, only 4 pages long:
-[https://cw.fel.cvut.cz/wiki/_media/courses/b4m39dpg/parttime/graphicsgems2.pdf]()
-
-Short info: the basic property of HDR image file format is that the depth of
-each pixel is much higher than 8 bits for each R,G,B color channel.  Please
-read the wiki page or the paper.
-
-Also check the webpage with HDR viewer of the image, move the blue rectangle
-to the left and right and change the width of the blue rectangle:
-http://pfstools.sourceforge.net/hdrhtml.html
-
-## Matej Kafka note: Why is Meson used instead of CMake?
-
-CMake causes pain.  I don't like pain.  I first spent about 8 hours trying
-to build nanoGOLEM using CMake, then I gave up and rewrote the build using
-Meson in ~2 hours.  Meson is significantly better at building CMake
-subprojects than CMake itself is...
-
-## Matej Kafka note: How to use Meson with an IDE?
-
-If your preferred IDE does not have a builtin Meson support, the easiest way
-is to configure a debug build (`.\build-debug.cmd` or `make build-debug`)
-and then instruct your IDE to load the `compile_commands.json` file,
-symlinked from the root of the project. This is tested to work in JetBrains
-CLion.
-
--------------------------------------------------------------------------------
-Variant 2 - using qmake from QT library
-
-1) Go to the directory src by > cd src
-2) Run >qmake *.pro
-3) Run >make
-4) The executable is in the directory bin/nanogolem
-
---------------------------------------------------------------------------------
-Variant 3 - using CMake
-
-1) Go to the directory src by > cd src
-2) Create directory: > mkdir build
-3) Go to the directory: > cd build
-4) Create Makefile: > cmake ..
-5) Run make: > make
-6) Executable is located in directory build
+cd src
+make
